@@ -25,6 +25,12 @@ The app calls and expects these names exactly. The recipes are in section 9 of `
 
 App Intents: Start Dictation, Stop Dictation (returns text), Is Dictating, Get Latest Transcript, Transcribe Audio File.
 
+## The main screen
+
+- While recording, "Recording m:ss" counts up under the Record/Stop button; a pause shows "Paused at m:ss" and stops the count.
+- Each recording: swipe left to delete (no confirm), or long-press for Copy, Share, Save to Note, Retry and Delete. The same actions are on its page.
+- **Clear All** (top right) deletes every recording that isn't recording, transcribing or being retried, after one confirm. The app isn't meant to keep anything.
+
 ## How it is put together
 
 | Path | Job |

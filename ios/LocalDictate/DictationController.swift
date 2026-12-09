@@ -29,7 +29,15 @@ struct RecordingRow: Identifiable, Equatable {
 final class DictationController: ObservableObject {
     static let shared = DictationController()
 
-    @Published private(set) var state: DictationState = .idle
+    @Published private(set) var state: DictationState = .idle {
+        didSet { updateTimerBase(from: oldValue) }
+    }
+    /// For the main screen's running timer: while recording, the moment the count would have
+    /// started from zero (recorded time so far subtracted), nil otherwise. Set once per change of
+    /// state so the timer doesn't jitter, and a pause stops it (user decision 12-09).
+    @Published private(set) var recordingSince: Date?
+    /// Recorded seconds so far, shown while paused.
+    @Published private(set) var pausedAt: Double = 0
     @Published private(set) var rows: [RecordingRow] = []
     @Published var message: String?
     @Published var handoffNotice: String?
@@ -583,6 +591,35 @@ final class DictationController: ObservableObject {
         }
         if let notice = await NoteHandoff.perform(text: text) { message = notice }
     }
+
+    private func updateTimerBase(from old: DictationState) {
+        // A resume continues from the recorded time; a fresh start counts from zero (machineID may
+        // still name the previous recording at that point).
+        var resuming = false
+        if case .paused = old { resuming = true }
+        let elapsed = resuming ? (machineID.flatMap { recording($0) }?.durationSeconds ?? 0) : 0
+        switch state {
+        case .recording, .starting:
+            if recordingSince == nil { recordingSince = Date().addingTimeInterval(-elapsed) }
+        case .paused:
+            recordingSince = nil
+            pausedAt = elapsed
+        default:
+            recordingSince = nil
+            pausedAt = 0
+        }
+    }
+
+    /// Deletes every recording that can be deleted: not recording, transcribing or being retried.
+    /// Returns how many went (user decision 12-09: the app is not a place to keep things).
+    @discardableResult
+    func clearAll() -> Int {
+        let ids = rows.map(\.id).filter { canDelete($0) && retryingID != $0 }
+        for id in ids { delete(id) }
+        return ids.count
+    }
+
+    var clearableCount: Int { rows.filter { canDelete($0.id) && retryingID != $0.id }.count }
 
     // MARK: delete and save to note
 

@@ -3,6 +3,7 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject var controller: DictationController
     @EnvironmentObject var models: ModelStore
+    @State private var confirmClear = false
 
     var body: some View {
         NavigationStack {
@@ -34,6 +35,19 @@ struct ContentView: View {
                 }
             }
             .navigationTitle("LocalDictate")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Clear All", role: .destructive) { confirmClear = true }
+                        .disabled(controller.clearableCount == 0)
+                }
+            }
+            .confirmationDialog("Delete all \(controller.clearableCount) recording\(controller.clearableCount == 1 ? "" : "s")?",
+                                isPresented: $confirmClear, titleVisibility: .visible) {
+                Button("Delete All", role: .destructive) { controller.clearAll() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Transcripts and any audio still kept are deleted. This can't be undone.")
+            }
             .navigationDestination(for: String.self) { id in RecordingDetailView(id: id) }
         }
         .onAppear { controller.refreshRows() }
@@ -79,8 +93,15 @@ struct ContentView: View {
         .buttonStyle(.borderedProminent)
         .listRowInsets(EdgeInsets())
         .disabled(controller.state == .starting || controller.state == .stopping)
+        if let since = controller.recordingSince {
+            HStack(spacing: 4) {
+                Text("Recording")
+                Text(timerInterval: since...Date.distantFuture, countsDown: false).monospacedDigit()
+            }
+            .font(.subheadline).foregroundStyle(.red)
+        }
         if case .paused(let reason) = controller.state {
-            Text("Paused: \(reason)").font(.footnote).foregroundStyle(.orange)
+            Text("Paused at \(RecordingRowView.duration(controller.pausedAt)): \(reason)").font(.footnote).foregroundStyle(.orange)
         }
     }
 }
@@ -104,6 +125,7 @@ struct RecordingRowView: View {
 
     static func duration(_ s: Double) -> String {
         let t = Int(s)
+        if t >= 3600 { return String(format: "%d:%02d:%02d", t / 3600, (t % 3600) / 60, t % 60) }
         return String(format: "%d:%02d", t / 60, t % 60)
     }
 }
