@@ -16,8 +16,10 @@ struct RecordingMenuItems: View {
             .disabled(text.isEmpty)
         Button { Task { await controller.saveToNote(id) } } label: { Label("Save to Note", systemImage: "note.text.badge.plus") }
             .disabled(text.isEmpty)
-        Button { Task { await controller.retry(id) } } label: { Label("Retry", systemImage: "arrow.clockwise") }
-            .disabled(controller.retryingID != nil)
+        if controller.hasAudio(id) {
+            Button { Task { await controller.retry(id) } } label: { Label("Retry", systemImage: "arrow.clockwise") }
+                .disabled(controller.retryingID != nil)
+        }
         Button(role: .destructive, action: askDelete) { Label("Delete", systemImage: "trash") }
             .disabled(!controller.canDelete(id))
     }

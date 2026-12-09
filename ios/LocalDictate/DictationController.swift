@@ -47,6 +47,7 @@ final class DictationController: ObservableObject {
     private var liveFolder: URL?
     private var flushedPieces: [Piece] = []
     private var bootstrapped = false
+    private var sweepTimer: Timer?
 
     init() {
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -77,6 +78,12 @@ final class DictationController: ObservableObject {
             }
         }
         if state == .idle && !activity.isRunning { activity.endAll() }
+        sweepAudio()
+        if sweepTimer == nil {
+            sweepTimer = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.sweepAudio() }
+            }
+        }
         refreshRows()
         if let id = newestRecovered, state == .idle {
             machineID = id
@@ -139,7 +146,24 @@ final class DictationController: ObservableObject {
         let retry = folder.appendingPathComponent(RecordingStore.retryTranscriptName)
         if let t = try? String(contentsOf: retry, encoding: .utf8), !t.isEmpty { return (t, nil) }
         let text = TranscriptAssembler.text(for: rec.pieces)
-        return (text, StatusLine.line(for: rec.pieces, folder: rec.id))
+        return (text, StatusLine.line(for: rec.pieces, folder: rec.id, audioDeleted: rec.audioDeletedAt != nil))
+    }
+
+    func hasAudio(_ id: String) -> Bool {
+        guard let rec = recording(id), let f = folder(for: id) else { return false }
+        return store.hasAudio(rec, in: f)
+    }
+
+    /// A line about the audio for the detail view, or nil.
+    func audioNote(for id: String) -> String? {
+        guard let rec = recording(id), let f = folder(for: id) else { return nil }
+        if rec.audioDeletedAt != nil { return "Audio deleted" }
+        switch AudioRetention.decide(rec, retrySucceeded: store.retrySucceeded(in: f), now: Date()) {
+        case .keepUntil(let d):
+            return "Audio kept until \(d.formatted(date: .omitted, time: .shortened)) for Retry"
+        default:
+            return nil
+        }
     }
 
     func composedTranscript(for id: String) -> String {
@@ -489,17 +513,45 @@ final class DictationController: ObservableObject {
     private func finalize(_ id: String) {
         guard let rec = recording(id), let f = folder(for: id) else { return }
         let failed = TranscriptAssembler.progress(for: rec.pieces).failed
-        mutate(id) { $0.status = failed > 0 ? .incomplete : .done }
-        try? store.writeTranscript(TranscriptAssembler.text(for: rec.pieces), in: f)
+        mutate(id) {
+            $0.status = failed > 0 ? .incomplete : .done
+            $0.finishedAt = Date()
+        }
+        do {
+            try store.writeTranscript(TranscriptAssembler.text(for: rec.pieces), in: f)
+            applyRetention(id)
+        } catch {
+            mutate(id) { $0.errors.append("Writing the transcript failed: \(error.localizedDescription)") }
+        }
         refreshRows()
         if UIApplication.shared.applicationState == .active { Task { await checkHandoff() } }
         if state == .idle || state == .done || state == .finishing { Task { await engine.setActive(false) } }
+    }
+
+    // MARK: audio retention
+
+    private func applyRetention(_ id: String) {
+        guard id != retryingID, let rec = recording(id), let f = folder(for: id) else { return }
+        if AudioRetention.decide(rec, retrySucceeded: store.retrySucceeded(in: f), now: Date()) == .deleteNow {
+            cache[id] = try? store.deleteAudio(in: f)
+        }
+        refreshRows()
+    }
+
+    func sweepAudio() {
+        var skip: Set<String> = []
+        if let id = machineID, state != .idle, state != .done { skip.insert(id) }
+        if let id = retryingID { skip.insert(id) }
+        let result = store.sweepAudio(excluding: skip)
+        for id in result.deleted { cache[id] = nil }
+        refreshRows()
     }
 
     // MARK: foreground and handoff
 
     func handleDidBecomeActive() {
         bootstrap()
+        sweepAudio()
         if case .paused = state { _ = try? send(.resumeRequested) }
         Task {
             await engine.clearDeferral()
@@ -567,6 +619,10 @@ final class DictationController: ObservableObject {
 
     func retry(_ id: String) async {
         guard retryingID == nil, let rec = recording(id), let folder = folder(for: id) else { return }
+        guard store.hasAudio(rec, in: folder) else {
+            message = "The audio was deleted, so Retry is not possible."
+            return
+        }
         retryingID = id
         defer { retryingID = nil }
         await engine.setActive(true)
@@ -574,6 +630,7 @@ final class DictationController: ObservableObject {
             let audio = try store.readAudio(of: rec, in: folder)
             let text = try await engine.transcribeWhole(audio)
             try store.writeTranscript(text, name: RecordingStore.retryTranscriptName, in: folder)
+            cache[id] = try? store.deleteAudio(in: folder)
             message = nil
         } catch {
             message = "Retry failed: \(error.localizedDescription)"

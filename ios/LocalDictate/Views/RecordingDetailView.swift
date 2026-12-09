@@ -23,6 +23,9 @@ struct RecordingDetailView: View {
                 if let line = current.statusLine {
                     Text(line).font(.footnote).foregroundStyle(.orange).textSelection(.enabled)
                 }
+                if let note = controller.audioNote(for: id) {
+                    Text(note).font(.footnote).foregroundStyle(.secondary)
+                }
                 if let m = controller.message { Text(m).font(.footnote).foregroundStyle(.red) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -44,7 +47,7 @@ struct RecordingDetailView: View {
                 Spacer()
                 if controller.retryingID == id {
                     ProgressView()
-                } else {
+                } else if controller.hasAudio(id) {
                     Button { Task { await controller.retry(id) } } label: { Label("Retry", systemImage: "arrow.clockwise") }
                         .disabled(controller.retryingID != nil)
                 }
