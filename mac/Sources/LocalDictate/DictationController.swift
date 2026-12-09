@@ -126,6 +126,10 @@ final class DictationController {
             return
         }
         guard id == Config.hotkeyID else { return }
+        // Diagnostics: the event's age when handled shows whether the main thread was blocked.
+        let age = ProcessInfo.processInfo.systemUptime - time
+        Log.write(String(format: "key %@ (state %@, held %.2fs, handled %.2fs late)", pressed ? "down" : "up",
+                         "\(state)", pressed ? 0 : time - t0, age))
         if pressed { keyDown(time) } else { keyUp(time) }
     }
 
