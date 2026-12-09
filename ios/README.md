@@ -29,7 +29,7 @@ The app offers these actions to Shortcuts: Start Dictation, Stop Dictation (retu
 | Path | Job |
 | --- | --- |
 | `Core/` | Local Swift package `DictateCore`: WAV writer and repair, piece cutter, silence search, transcript assembly, recording store and launch recovery, the state machine, the pinned model manifest, and the exact status strings. Tested with `swift test`; the app compiles the same files by path. |
-| `Core/Sources/DictateEngine` | The recorder (AVAudioEngine to 16 kHz mono segment files), the transcription engine, the audio file loader and the model installer. Shared with the Mac app (`~/Developer/LocalDictate`); the app compiles these files by path too. |
+| `Core/Sources/DictateEngine` | The recorder (AVAudioEngine to 16 kHz mono segment files), the transcription engine, the audio file loader and the model installer. Shared with the Mac app (`../mac`); the app compiles these files by path too. |
 | `LocalDictate/Audio/` | The audio session (category, interruptions, route changes). |
 | `LocalDictate/Transcription/` | The model state shown in the UI. The download itself is `ModelInstaller` in `Core`. |
 | `LocalDictate/DictationController.swift` | The one owner of state: recorder, engine, store, Live Activity. Intents and views go through it. |

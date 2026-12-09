@@ -1,0 +1,17 @@
+LocalDictate
+Copyright 2026 Chrys Wilson
+
+LocalDictate uses the following work, each under the Apache License 2.0:
+
+- Cohere Transcribe 2.0 Nano, by Cohere Labs.
+  https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano
+- The Core ML conversion of that model, by FluidInference. The apps download
+  it at first use; it is not included in this repository.
+  https://huggingface.co/FluidInference/cohere-transcribe-2.0-nano-coreml
+- FluidAudio, by FluidInference, fetched as a Swift package when the apps are
+  built. Its own third-party licenses are in its ThirdPartyLicenses folder.
+  https://github.com/FluidInference/FluidAudio
+
+LocalDictate began from Simon Willison's cohere-transcribe-ui, also under the
+Apache License 2.0. None of its code is included.
+https://github.com/simonw/cohere-transcribe-ui

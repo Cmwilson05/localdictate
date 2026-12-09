@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-# Generates LocalDictate.xcodeproj/project.pbxproj in the shape of Portion's (objectVersion 56,
+# Generates LocalDictate.xcodeproj/project.pbxproj (objectVersion 56,
 # fixed hex IDs with a type prefix). Scans the source folders so adding a file is a rerun.
 import os, sys
-ROOT = os.path.expanduser('~/Developer/LocalDictateiOS')
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def swift_files(rel, recursive=False):
     base = os.path.join(ROOT, rel)

@@ -4,12 +4,12 @@ A macOS menu bar app for local dictation. It records and transcribes in-process 
 
 ## Build and install
 
-The engine lives in the iPhone repo's `Core/` package, so `~/Developer/LocalDictateiOS` must sit beside this repo.
+Needs macOS 15 or later on Apple silicon, and Xcode or its command line tools (Swift 6.2). The engine is the shared `Core` package in `../ios/Core`, so build from this folder inside the repo.
 
-    ./build.sh            # builds build/LocalDictate.app, signed with the Apple Development identity
+    ./build.sh            # builds build/LocalDictate.app, signed with your Apple Development identity
     ./build.sh --install  # also replaces /Applications/LocalDictate.app (quits the running copy first, waits up to 30 s)
 
-A Swift package, so it also opens in Xcode (File > Open the folder). The stable signature keeps the Microphone and Accessibility grants across rebuilds.
+A Swift package, so it also opens in Xcode (File > Open the folder). The stable signature keeps the Microphone and Accessibility grants across rebuilds. Without an Apple Development identity (Xcode > Settings > Accounts makes one for a free Apple account), the app is signed ad hoc: it works, but macOS asks for both permissions again after every rebuild.
 
 ## Use
 

@@ -4,7 +4,7 @@ import PackageDescription
 let package = Package(
     name: "LocalDictate",
     platforms: [.macOS(.v15)],
-    dependencies: [.package(path: "../LocalDictateiOS/Core")],
+    dependencies: [.package(path: "../ios/Core")],
     targets: [
         .executableTarget(
             name: "LocalDictate",

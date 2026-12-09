@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-[ -f ../LocalDictateiOS/Core/Package.swift ] || { echo "needs ~/Developer/LocalDictateiOS beside this repo" >&2; exit 1; }
+[ -f ../ios/Core/Package.swift ] || { echo "needs the shared engine at ../ios/Core (build from the repo's mac/ folder)" >&2; exit 1; }
 
 swift build -c release --arch arm64 --disable-keychain
 BINDIR="$(swift build -c release --arch arm64 --disable-keychain --show-bin-path)"
@@ -18,8 +18,13 @@ cp Resources/Info.plist "$APP/Contents/"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
 # The identity's name contains an email address, so find its hash instead of hard-coding the name.
+# Without one (Xcode > Settings > Accounts makes one for a free Apple account), sign ad hoc: it runs,
+# but macOS treats each rebuild as a new app and asks for Microphone and Accessibility again.
 ID=$(security find-identity -v -p codesigning | awk '/Apple Development/{print $2; exit}')
-[ -n "$ID" ] || { echo "no Apple Development signing identity found (security find-identity -v -p codesigning)" >&2; exit 1; }
+if [ -z "$ID" ]; then
+  echo "no Apple Development signing identity found; signing ad hoc (permissions reset on each rebuild)" >&2
+  ID=-
+fi
 codesign --force --timestamp=none --sign "$ID" "$APP"
 codesign --verify --strict --verbose=2 "$APP"
 
