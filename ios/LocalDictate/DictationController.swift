@@ -532,6 +532,37 @@ final class DictationController: ObservableObject {
         if let notice = await NoteHandoff.perform(text: text) { message = notice }
     }
 
+    // MARK: delete and save to note
+
+    /// The recording the machine is following can't be deleted while it is recording or finishing.
+    func canDelete(_ id: String) -> Bool {
+        guard id == machineID else { return true }
+        switch state {
+        case .idle, .done: return true
+        default: return false
+        }
+    }
+
+    /// Removes the recording's folder: audio, pieces and transcripts. A note already made stays in Notes.
+    func delete(_ id: String) {
+        guard canDelete(id), retryingID != id, let folder = folder(for: id) else { return }
+        do {
+            try FileManager.default.removeItem(at: folder)
+            cache[id] = nil
+            if machineID == id { machineID = nil }
+        } catch {
+            message = "Could not delete: \(error.localizedDescription)"
+        }
+        refreshRows()
+    }
+
+    /// Runs "LocalDictate to Note" again with this recording's transcript.
+    func saveToNote(_ id: String) async {
+        let text = composedTranscript(for: id)
+        guard !text.isEmpty else { message = "No text to save yet."; return }
+        if let notice = await NoteHandoff.perform(text: text) { message = notice }
+    }
+
     // MARK: retry
 
     func retry(_ id: String) async {

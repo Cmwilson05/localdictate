@@ -4,6 +4,8 @@ import UIKit
 struct RecordingDetailView: View {
     @EnvironmentObject var controller: DictationController
     let id: String
+    @Environment(\.dismiss) private var dismiss
+    @State private var pendingDelete: String?
 
     var body: some View {
         let rec = controller.recording(id)
@@ -31,15 +33,27 @@ struct RecordingDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .bottomBar) {
-                Button("Copy") { UIPasteboard.general.string = current.text }
-                    .disabled(current.text.isEmpty)
+                let text = controller.composedTranscript(for: id)
+                Button { UIPasteboard.general.string = text } label: { Label("Copy", systemImage: "doc.on.doc") }
+                    .disabled(text.isEmpty)
+                Spacer()
+                ShareLink(item: text) { Label("Share", systemImage: "square.and.arrow.up") }
+                    .disabled(text.isEmpty)
+                Spacer()
+                Button { Task { await controller.saveToNote(id) } } label: { Label("Save to Note", systemImage: "note.text.badge.plus") }
+                    .disabled(text.isEmpty)
                 Spacer()
                 if controller.retryingID == id {
                     ProgressView()
                 } else {
-                    Button("Retry") { Task { await controller.retry(id) } }
+                    Button { Task { await controller.retry(id) } } label: { Label("Retry", systemImage: "arrow.clockwise") }
+                        .disabled(controller.retryingID != nil)
                 }
+                Spacer()
+                Button(role: .destructive) { pendingDelete = id } label: { Label("Delete", systemImage: "trash") }
+                    .disabled(!controller.canDelete(id))
             }
         }
+        .confirmDelete($pendingDelete, controller: controller) { dismiss() }
     }
 }
