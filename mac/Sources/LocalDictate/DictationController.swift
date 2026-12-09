@@ -33,6 +33,8 @@ final class DictationController {
     private var awaitingPaste = Set<String>()
 
     var isRecording: Bool { state == .held || state == .latched }
+    /// When the current recording started, for the menu's running timer.
+    private(set) var recordingStartedAt: Date?
     var isTranscribing: Bool { library.pendingCount > 0 || library.retryingID != nil }
     var isBusy: Bool { isRecording || isTranscribing || paste.isBusy }
 
@@ -212,6 +214,7 @@ final class DictationController {
             return
         }
         library.liveID = id
+        recordingStartedAt = Date()
         play("Tink")
         Log.write("recording \(id)")
         let eng = engine
@@ -232,6 +235,7 @@ final class DictationController {
         play("Pop")
         if wantsPaste { awaitingPaste.insert(id) }
         library.liveID = nil
+        recordingStartedAt = nil
         state = .idle
         Task { @MainActor in
             await drainMainQueue()
@@ -253,6 +257,7 @@ final class DictationController {
         _ = recorder.finish()
         play("Funk")
         library.liveID = nil
+        recordingStartedAt = nil
         state = .idle
         Task { @MainActor in
             await drainMainQueue()

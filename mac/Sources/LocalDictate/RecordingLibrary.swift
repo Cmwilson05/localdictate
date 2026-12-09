@@ -17,6 +17,7 @@ final class RecordingLibrary {
         let createdAt: Date
         let kind: RecentKind
         let text: String
+        let seconds: Int
     }
     struct LibraryError: LocalizedError {
         let message: String
@@ -324,7 +325,51 @@ final class RecordingLibrary {
                     kind = .text(text)
                 }
             }
-            return RecentItem(id: rec.id, createdAt: rec.createdAt, kind: kind, text: text)
+            let samples = rec.segments.reduce(0) { $0 + $1.sampleCount }
+            return RecentItem(id: rec.id, createdAt: rec.createdAt, kind: kind, text: text,
+                              seconds: samples / 16000)
         }
+    }
+
+    // MARK: delete and clear (user decisions 12-09: the app is not a place to keep things)
+
+    /// False while the recording is live, transcribing or being retried.
+    func canDelete(_ id: String) -> Bool {
+        guard let rec = cache[id], id != liveID, id != retryingID else { return false }
+        switch rec.status {
+        case .recording, .paused, .finishing: return false
+        case .done, .incomplete: return true
+        }
+    }
+
+    /// Deletes the recording's folder: transcript, record and any audio still kept.
+    @discardableResult
+    func delete(_ id: String) -> Bool {
+        guard canDelete(id) else { return false }
+        try? FileManager.default.removeItem(at: folder(for: id))
+        cache[id] = nil
+        Log.write("deleted \(id)")
+        onChange?()
+        return true
+    }
+
+    var deletableCount: Int { cache.keys.filter { canDelete($0) }.count }
+
+    /// Deletes every recording that isn't live or transcribing. Returns how many went.
+    @discardableResult
+    func clearAll() -> Int {
+        let ids = cache.keys.filter { canDelete($0) }
+        for id in ids { try? FileManager.default.removeItem(at: folder(for: id)) ; cache[id] = nil }
+        Log.write("cleared \(ids.count) recordings")
+        onChange?()
+        return ids.count
+    }
+
+    /// The newest recording with text, for Copy Last Transcript.
+    func latestText() -> String? {
+        for item in recent(limit: cache.count) {
+            if case .text(let t) = item.kind, !t.isEmpty { return t }
+        }
+        return nil
     }
 }

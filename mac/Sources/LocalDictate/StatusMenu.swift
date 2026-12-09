@@ -12,6 +12,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     private let paste: PasteQueue
     private let quit: () -> Void
     private var statusItem: NSMenuItem?
+    private var menuTimer: Timer?
 
     init(controller: DictationController, models: ModelManager, library: RecordingLibrary, paste: PasteQueue,
          quit: @escaping () -> Void) {
@@ -49,7 +50,10 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     }
 
     private var statusText: String {
-        if controller.isRecording { return "Recording" }
+        if controller.isRecording {
+            guard let start = controller.recordingStartedAt else { return "Recording" }
+            return "Recording " + Self.duration(Int(Date().timeIntervalSince(start)))
+        }
         if controller.isTranscribing { return "Transcribing (\(max(1, library.pendingCount + (library.retryingID != nil ? 1 : 0))))" }
         switch models.state {
         case .ready: return "Ready"
@@ -63,6 +67,31 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     // MARK: menu
 
+    /// While the menu is open, the Recording line counts up once a second.
+    func menuWillOpen(_ menu: NSMenu) {
+        menuTimer?.invalidate()
+        let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.statusItem?.title = self.statusText
+            }
+        }
+        RunLoop.main.add(t, forMode: .common)
+        menuTimer = t
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        menuTimer?.invalidate()
+        menuTimer = nil
+    }
+
+    /// 0:42, 12:05, 1:02:03.
+    static func duration(_ seconds: Int) -> String {
+        let s = max(0, seconds)
+        if s >= 3600 { return String(format: "%d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60) }
+        return String(format: "%d:%02d", s / 60, s % 60)
+    }
+
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         statusItem = add(statusText)
@@ -72,6 +101,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             add(oneLine.count > 80 ? String(oneLine.prefix(80)) + "..." : oneLine)
         }
         menu.addItem(.separator())
+
+        let last = action("Copy Last Transcript", #selector(copyLast))
+        last.isEnabled = library.latestText() != nil
 
         switch models.state {
         case .notDownloaded: action("Download Model (about 530 MB)", #selector(downloadModel))
@@ -84,6 +116,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         let recentItem = NSMenuItem(title: "Recent", action: nil, keyEquivalent: "")
         recentItem.submenu = recentMenu()
         menu.addItem(recentItem)
+        let clear = action("Clear All Recordings...", #selector(clearAll))
+        clear.isEnabled = library.deletableCount > 0
         action("Open Recordings Folder", #selector(openRecordings))
         menu.addItem(.separator())
 
@@ -121,44 +155,37 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             return sub
         }
         for r in items {
-            let time = Self.timeFormatter.string(from: r.createdAt)
-            var title = "\(time)  "
-            var sel: Selector?
+            var title = "\(Self.timeFormatter.string(from: r.createdAt))  \(Self.duration(r.seconds))  "
+            var actions: [(String, Selector)] = []
             switch r.kind {
             case .text(let t):
-                let oneLine = t.replacingOccurrences(of: "\n", with: " ")
-                title += String(oneLine.prefix(50))
-                sel = #selector(copyRecent(_:))
+                title += String(t.replacingOccurrences(of: "\n", with: " ").prefix(50))
+                actions = [("Copy", #selector(copyRecent(_:))), ("Save to Note", #selector(saveRecentToNote(_:)))]
             case .transcribing:
                 title += "(transcribing)"
             case .failed(let hasAudio):
-                title += hasAudio ? "(failed - click to Retry)" : "(failed, audio deleted)"
-                if hasAudio { sel = #selector(retryRecent(_:)) }
+                title += hasAudio ? "(failed)" : "(failed, audio deleted)"
+                if hasAudio { actions = [("Retry", #selector(retryRecent(_:)))] }
             case .noSpeech(let hasAudio):
-                title += hasAudio ? "(no speech - click to Retry)" : "(no speech, audio deleted)"
-                if hasAudio { sel = #selector(retryRecent(_:)) }
+                title += hasAudio ? "(no speech)" : "(no speech, audio deleted)"
+                if hasAudio { actions = [("Retry", #selector(retryRecent(_:)))] }
             }
-            if case .text = r.kind {
-                // A text item opens a submenu: Copy, or Save to Note (user decision 12-09).
-                let i = NSMenuItem(title: title, action: nil, keyEquivalent: "")
-                let actions = NSMenu()
-                for (label, act) in [("Copy", #selector(copyRecent(_:))), ("Save to Note", #selector(saveRecentToNote(_:)))] {
-                    let a = NSMenuItem(title: label, action: act, keyEquivalent: "")
-                    a.target = self
-                    a.representedObject = r.id
-                    actions.addItem(a)
-                }
-                i.submenu = actions
+            let i = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            guard library.canDelete(r.id) else {
+                i.isEnabled = false
                 sub.addItem(i)
                 continue
             }
-            let i = NSMenuItem(title: title, action: sel, keyEquivalent: "")
-            if sel != nil {
-                i.target = self
-                i.representedObject = r.id
-            } else {
-                i.isEnabled = false
+            actions += [("Show in Finder", #selector(showRecentInFinder(_:))), ("Delete", #selector(deleteRecent(_:)))]
+            let options = NSMenu()
+            for (label, sel) in actions {
+                if label == "Show in Finder" && options.items.count > 0 { options.addItem(.separator()) }
+                let a = NSMenuItem(title: label, action: sel, keyEquivalent: "")
+                a.target = self
+                a.representedObject = r.id
+                options.addItem(a)
             }
+            i.submenu = options
             sub.addItem(i)
         }
         return sub
@@ -184,6 +211,34 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     @objc private func downloadModel() { models.download() }
     @objc private func cancelRecording() { controller.cancel() }
+
+    @objc private func copyLast() {
+        guard let text = library.latestText() else { return }
+        paste.copy(text)
+    }
+
+    @objc private func showRecentInFinder(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String else { return }
+        NSWorkspace.shared.activateFileViewerSelecting([library.folder(for: id)])
+    }
+
+    @objc private func deleteRecent(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String else { return }
+        library.delete(id)
+    }
+
+    @objc private func clearAll() {
+        let n = library.deletableCount
+        guard n > 0 else { return }
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = "Delete all \(n) recording\(n == 1 ? "" : "s")?"
+        alert.informativeText = "Transcripts and any audio still kept are deleted. This can't be undone."
+        alert.addButton(withTitle: "Delete All")
+        alert.addButton(withTitle: "Cancel")
+        alert.buttons.first?.hasDestructiveAction = true
+        if alert.runModal() == .alertFirstButtonReturn { library.clearAll() }
+    }
 
     @objc private func copyRecent(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? String, let rec = library.recording(id) else { return }

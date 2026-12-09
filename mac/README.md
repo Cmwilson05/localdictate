@@ -26,9 +26,13 @@ A Swift package, so it also opens in Xcode (File > Open the folder). The stable 
 
 `~/Library/Application Support/LocalDictate/Recordings/<yyyy-MM-dd HHmmss>/` holds `recording.json`, `segment-NNN.wav`, `transcript.txt` and `transcript-retry.txt`. The audio is deleted right after a transcript with text is written, or after a successful Retry. A failed recording or "no speech found" keeps its audio for 1 hour, then it is deleted (checked at launch and every 5 minutes). The manifest and transcripts stay. The rule is `AudioRetention` in `Core`, the same on the iPhone.
 
-## Recent and Retry
+## The menu
 
-The Recent submenu lists the last 10 recordings. A text item opens Copy and Save to Note; Save to Note puts the text on the clipboard and runs the "LocalDictate to Note" shortcut (synced from the iPhone), which saves it to the Notes folder "transcriptions". A failed or no-speech item with audio still kept says "click to Retry": it transcribes the whole recording again and copies the text (no paste).
+- **Recording m:ss** counts up while the menu is open during a recording; the menu bar icon is unchanged.
+- **Copy Last Transcript** copies the newest transcript with text.
+- **Recent** lists the last 10 recordings with their time and length. A transcript opens Copy, Save to Note, Show in Finder and Delete. A failed or no-speech item opens Retry (while its audio is kept), Show in Finder and Delete. An item still recording or transcribing can't be opened. Save to Note puts the text on the clipboard and runs the "LocalDictate to Note" shortcut (synced from the iPhone), which saves it to the Notes folder "transcriptions". Retry transcribes the whole recording again and copies the text (no paste). Delete has no confirm.
+- **Clear All Recordings...** deletes every recording that isn't recording or transcribing, after one confirm. The app isn't meant to keep anything.
+- Back-to-back pastes: a paste within 60 s of the last, in the same app, starts with a space.
 
 ## Logs
 
