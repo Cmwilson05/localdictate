@@ -2,18 +2,31 @@ import AppKit
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let server = ServerManager()
+    private let library = RecordingLibrary()
+    private let models = ModelManager()
+    private let paste = PasteQueue()
     private var hotkey: Hotkey!
     private var controller: DictationController!
     private var menu: StatusMenu!
     private var shuttingDown = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        Log.write("launch (idle \(Int(Config.idleSeconds))s)")
+        Log.write("launch 0.2")
+        UserDefaults.standard.removeObject(forKey: "mode")
+        try? FileManager.default.createDirectory(at: Config.recordingsRoot, withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(at: Config.modelBase, withIntermediateDirectories: true)
+
         hotkey = Hotkey()
-        controller = DictationController(hotkey: hotkey, server: server)
-        server.isBusy = { [weak self] in self?.controller.isBusy ?? false }
-        menu = StatusMenu(server: server, controller: controller) { [weak self] in
+        controller = DictationController(hotkey: hotkey, library: library, models: models, paste: paste)
+        models.dictationActive = { [weak self] in
+            guard let self else { return false }
+            return self.controller.isRecording || self.library.pendingCount > 0 || self.library.retryingID != nil
+        }
+        models.onReady = { [weak self] in
+            guard let self else { return }
+            Task { await self.library.drainPending() }
+        }
+        menu = StatusMenu(controller: controller, models: models, library: library, paste: paste) { [weak self] in
             guard let self else { return }
             Task { @MainActor in
                 await self.shutdown()
@@ -21,10 +34,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         let refresh: () -> Void = { [weak self] in self?.menu.refreshIcon() }
-        server.onChange = refresh
+        models.onChange = refresh
         controller.onChange = refresh
-        controller.registerHotkey()
-        Task { @MainActor in await self.server.launch() }
+        library.onChange = refresh
+
+        library.bootstrap()
+        models.launch()
+        if Config.noHotkey {
+            Log.write("hotkey skipped (DICTATE_NO_HOTKEY)")
+        } else {
+            controller.registerHotkey()
+        }
     }
 
     /// Quit menu, SIGTERM and SIGINT all end here.
@@ -34,30 +54,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             while true { try? await Task.sleep(nanoseconds: 100_000_000) }
         }
         shuttingDown = true
+        let started = Date()
         Log.write("quit requested")
         controller.shuttingDown = true
         hotkey.unregisterAll()
-
-        if let pid = ffmpegPid() {
-            kill(pid, SIGINT)
-            for _ in 0..<60 {
-                if kill(pid, 0) != 0 { break }
-                try? await Task.sleep(nanoseconds: 50_000_000)
-            }
-            Log.write("quit: recording finalized and kept")
-        }
-        for _ in 0..<150 {
-            if controller.inflight == 0 { break }
+        if controller.isRecording { controller.stopForQuit() }
+        while library.pendingCount > 0 && Date().timeIntervalSince(started) < Config.shutdownWait {
             try? await Task.sleep(nanoseconds: 100_000_000)
         }
-        server.stopSync()
-        Log.write("quit: server stopped")
-    }
-
-    private func ffmpegPid() -> pid_t? {
-        guard let raw = try? String(contentsOfFile: Config.ffmpegPidFile, encoding: .utf8) else { return nil }
-        guard let pid = Int32(raw.trimmingCharacters(in: .whitespacesAndNewlines)), kill(pid, 0) == 0 else { return nil }
-        let r = Shell.runSync("/bin/ps", ["-p", String(pid), "-o", "command="])
-        return r.stdout.contains("ffmpeg") ? pid : nil
+        // A paste finishing in this window still goes through PasteQueue.
+        while paste.isBusy && Date().timeIntervalSince(started) < Config.shutdownWait {
+            try? await Task.sleep(nanoseconds: 100_000_000)
+        }
+        let left = library.pendingCount
+        Log.write(String(format: "quit: done in %.1fs, %d left for next launch", Date().timeIntervalSince(started), left))
     }
 }

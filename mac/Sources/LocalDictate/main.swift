@@ -1,5 +1,14 @@
 import AppKit
 
+// A first argument starting with "--" runs a test mode with no UI (see CLI.swift).
+if CommandLine.arguments.count > 1, CommandLine.arguments[1].hasPrefix("--") {
+    Config.cliMode = true
+    Log.toStderr = true
+    let args = Array(CommandLine.arguments.dropFirst())
+    Task { @MainActor in exit(await CLI.run(args)) }
+    RunLoop.main.run()
+}
+
 MainActor.assumeIsolated {
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)

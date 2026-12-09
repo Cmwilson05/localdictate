@@ -1,28 +1,32 @@
-import Foundation
 import Carbon
+import DictateEngine
+import Foundation
 
 enum Config {
     static let home = NSHomeDirectory()
-    static let pttPath = home + "/.local/bin/ptt-dictate"
-    static let uiPath = home + "/.local/bin/transcribe-ui"
-    static let serverLog = home + "/Library/Logs/cohere-transcribe.log"
     static let appLog = home + "/Library/Logs/LocalDictate.log"
-    static let serverPidFile = home + "/Library/Caches/cohere-transcribe/server.pid"
-    static let ffmpegPidFile = home + "/Library/Caches/ptt-dictate/ffmpeg.pid"
+
+    static let appSupport = URL(fileURLWithPath: home)
+        .appendingPathComponent("Library/Application Support/LocalDictate", isDirectory: true)
+    static let recordingsRoot = appSupport.appendingPathComponent("Recordings", isDirectory: true)
+    static let modelBase = ModelLocation.defaultBase
 
     private static let env = ProcessInfo.processInfo.environment
 
     static let tapThreshold: TimeInterval = 0.3
-    static let idleSeconds: Double = Double(env["DICTATE_IDLE_SECONDS"] ?? "") ?? 600
-    static let pollReady: Double = 2
-    static let pollIdle: Double = min(30, idleSeconds / 4)
-    static let testStartServer = env["DICTATE_TEST_START_SERVER"] == "1"
+    static let sweepInterval: TimeInterval = 300
+    static let shutdownWait: TimeInterval = 10
+    static let pasteGap: TimeInterval = 0.25
+    static let transcribeTimeout: TimeInterval = 300   // CLI
+    /// The Mac unloads the model after 10 minutes idle (PORT-PLAN D7).
+    static let unloadDelay: TimeInterval = 600
 
-    static let modeKey = "mode"
-    static var mode: String {
-        get { UserDefaults.standard.string(forKey: modeKey) ?? "clean" }
-        set { UserDefaults.standard.set(newValue, forKey: modeKey) }
-    }
+    static var cliMode = false
+    static var testFailPieces: Bool { cliMode && env["DICTATE_TEST_FAIL_PIECES"] == "1" }
+    static var testNowOffset: TimeInterval { cliMode ? (Double(env["DICTATE_TEST_NOW_OFFSET"] ?? "") ?? 0) : 0 }
+    static let noHotkey = env["DICTATE_NO_HOTKEY"] == "1"
+
+    static func now() -> Date { Date().addingTimeInterval(testNowOffset) }
 
     // Control-Space; Esc is registered only while a recording is latched.
     static let hotkeyCode = UInt32(kVK_Space)

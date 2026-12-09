@@ -1,17 +1,24 @@
 import AppKit
+import AVFoundation
 import ServiceManagement
 
 @MainActor
 final class StatusMenu: NSObject, NSMenuDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let menu = NSMenu()
-    private let server: ServerManager
     private let controller: DictationController
+    private let models: ModelManager
+    private let library: RecordingLibrary
+    private let paste: PasteQueue
     private let quit: () -> Void
+    private var statusItem: NSMenuItem?
 
-    init(server: ServerManager, controller: DictationController, quit: @escaping () -> Void) {
-        self.server = server
+    init(controller: DictationController, models: ModelManager, library: RecordingLibrary, paste: PasteQueue,
+         quit: @escaping () -> Void) {
         self.controller = controller
+        self.models = models
+        self.library = library
+        self.paste = paste
         self.quit = quit
         super.init()
         menu.delegate = self
@@ -21,28 +28,44 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     private var symbol: String {
         if controller.isRecording { return "mic.fill" }
-        if controller.state == .stopping || controller.inflight > 0 { return "waveform" }
-        if server.state == .loading { return "hourglass" }
+        if controller.isTranscribing { return "waveform" }
+        switch models.state {
+        case .downloading, .verifying: return "arrow.down.circle"
+        case .loading: return "hourglass"
+        default: break
+        }
         if let at = controller.lastErrorAt, Date().timeIntervalSince(at) < 5 { return "exclamationmark.triangle" }
-        return "mic"
+        switch models.state {
+        case .notDownloaded, .failed: return "mic.slash"
+        default: return "mic"
+        }
     }
 
     func refreshIcon() {
         let image = NSImage(systemSymbolName: symbol, accessibilityDescription: "LocalDictate")
         image?.isTemplate = true
         item.button?.image = image
+        statusItem?.title = statusText
+    }
+
+    private var statusText: String {
+        if controller.isRecording { return "Recording" }
+        if controller.isTranscribing { return "Transcribing (\(max(1, library.pendingCount + (library.retryingID != nil ? 1 : 0))))" }
+        switch models.state {
+        case .ready: return "Ready"
+        case .downloading(let f): return "Model: downloading \(Int(f * 100))%"
+        case .verifying: return "Model: verifying"
+        case .loading: return "Model: loading (first time can take a minute)"
+        case .notDownloaded: return "Model: not downloaded"
+        case .failed(let m): return m
+        }
     }
 
     // MARK: menu
 
     func menuNeedsUpdate(_ menu: NSMenu) {
-        server.refreshNow()
         menu.removeAllItems()
-
-        var status = "Server: \(server.state.rawValue)"
-        if controller.isRecording { status += " - recording" }
-        if controller.inflight > 0 { status += " - transcribing (\(controller.inflight))" }
-        add(status)
+        statusItem = add(statusText)
         add(controller.hotkeyOK ? "Hold Ctrl-Space to dictate, tap to latch" : "Hotkey unavailable (in use)")
         if let err = controller.lastError, !err.isEmpty {
             let oneLine = err.replacingOccurrences(of: "\n", with: " ")
@@ -50,34 +73,81 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         }
         menu.addItem(.separator())
 
-        let running = server.state != .stopped
-        let startStop = NSMenuItem(title: running ? "Stop Server" : "Start Server",
-                                   action: #selector(toggleServer), keyEquivalent: "")
-        startStop.target = self
-        startStop.isEnabled = running ? !controller.isBusy : true
-        menu.addItem(startStop)
-
-        action("Open Transcribe Page", #selector(openPage))
-        action("Open Recordings Folder", #selector(openRecordings))
+        switch models.state {
+        case .notDownloaded: action("Download Model (about 530 MB)", #selector(downloadModel))
+        case .failed: action("Retry Model Download", #selector(downloadModel))
+        default: break
+        }
         let cancel = action("Cancel Recording", #selector(cancelRecording))
         cancel.isEnabled = controller.isRecording
-        menu.addItem(.separator())
 
-        let clean = action("Clean", #selector(setClean))
-        clean.state = Config.mode == "clean" ? .on : .off
-        let verbatim = action("Verbatim", #selector(setVerbatim))
-        verbatim.state = Config.mode == "verbatim" ? .on : .off
+        let recentItem = NSMenuItem(title: "Recent", action: nil, keyEquivalent: "")
+        recentItem.submenu = recentMenu()
+        menu.addItem(recentItem)
+        action("Open Recordings Folder", #selector(openRecordings))
+        menu.addItem(.separator())
 
         let login = action("Start at Login", #selector(toggleLogin))
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
 
-        if Paster.accessibilityAllowed {
+        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        case .authorized: add("Microphone: Allowed")
+        case .denied, .restricted: action("Microphone: Not allowed - open settings", #selector(openMicrophone))
+        default: add("Microphone: Not asked yet")
+        }
+        if PasteQueue.accessibilityAllowed {
             add("Accessibility: Allowed")
         } else {
             action("Accessibility: Not allowed - open settings", #selector(openAccessibility))
         }
         menu.addItem(.separator())
         action("Quit LocalDictate", #selector(quitApp))
+    }
+
+    private static let timeFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "HH:mm"
+        return f
+    }()
+
+    private func recentMenu() -> NSMenu {
+        let sub = NSMenu()
+        let items = library.recent(limit: 10)
+        if items.isEmpty {
+            let i = NSMenuItem(title: "No recordings yet", action: nil, keyEquivalent: "")
+            i.isEnabled = false
+            sub.addItem(i)
+            return sub
+        }
+        for r in items {
+            let time = Self.timeFormatter.string(from: r.createdAt)
+            var title = "\(time)  "
+            var sel: Selector?
+            switch r.kind {
+            case .text(let t):
+                let oneLine = t.replacingOccurrences(of: "\n", with: " ")
+                title += String(oneLine.prefix(50))
+                sel = #selector(copyRecent(_:))
+            case .transcribing:
+                title += "(transcribing)"
+            case .failed(let hasAudio):
+                title += hasAudio ? "(failed - click to Retry)" : "(failed, audio deleted)"
+                if hasAudio { sel = #selector(retryRecent(_:)) }
+            case .noSpeech(let hasAudio):
+                title += hasAudio ? "(no speech - click to Retry)" : "(no speech, audio deleted)"
+                if hasAudio { sel = #selector(retryRecent(_:)) }
+            }
+            let i = NSMenuItem(title: title, action: sel, keyEquivalent: "")
+            if sel != nil {
+                i.target = self
+                i.representedObject = r.id
+            } else {
+                i.isEnabled = false
+            }
+            sub.addItem(i)
+        }
+        return sub
     }
 
     @discardableResult
@@ -98,17 +168,35 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     // MARK: actions
 
-    @objc private func toggleServer() {
+    @objc private func downloadModel() { models.download() }
+    @objc private func cancelRecording() { controller.cancel() }
+
+    @objc private func copyRecent(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String, let rec = library.recording(id) else { return }
+        paste.copy(library.currentText(for: rec))
+    }
+
+    @objc private func retryRecent(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String else { return }
         Task { @MainActor in
-            if self.server.state == .stopped { await self.server.start() } else { await self.server.stop() }
+            do {
+                let text = try await self.library.retry(id)
+                if text.isEmpty {
+                    self.controller.setError("Retry found no speech")
+                } else {
+                    self.paste.copy(text)
+                    self.controller.setError("Retry done; text copied")
+                }
+            } catch {
+                self.controller.setError(error.localizedDescription)
+            }
         }
     }
 
-    @objc private func openPage() { Shell.fire(Config.uiPath) }
-    @objc private func openRecordings() { Shell.fire(Config.pttPath, ["--open"]) }
-    @objc private func cancelRecording() { controller.cancel() }
-    @objc private func setClean() { Config.mode = "clean" }
-    @objc private func setVerbatim() { Config.mode = "verbatim" }
+    @objc private func openRecordings() {
+        try? FileManager.default.createDirectory(at: Config.recordingsRoot, withIntermediateDirectories: true)
+        NSWorkspace.shared.open(Config.recordingsRoot)
+    }
 
     @objc private func toggleLogin() {
         do {
@@ -121,6 +209,12 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             }
         } catch {
             Log.write("start at login failed: \(error)")
+        }
+    }
+
+    @objc private func openMicrophone() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") {
+            NSWorkspace.shared.open(url)
         }
     }
 

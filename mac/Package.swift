@@ -1,11 +1,18 @@
-// swift-tools-version:5.9
+// swift-tools-version:6.2
 import PackageDescription
 
 let package = Package(
     name: "LocalDictate",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS(.v15)],
+    dependencies: [.package(path: "../LocalDictateiOS/Core")],
     targets: [
-        .executableTarget(name: "LocalDictate", path: "Sources/LocalDictate")
+        .executableTarget(
+            name: "LocalDictate",
+            dependencies: [
+                .product(name: "DictateCore", package: "Core"),
+                .product(name: "DictateEngine", package: "Core"),
+            ],
+            path: "Sources/LocalDictate")
     ],
-    swiftLanguageVersions: [.v5]
+    swiftLanguageModes: [.v5]
 )

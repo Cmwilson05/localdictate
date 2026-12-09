@@ -9,8 +9,15 @@ enum Log {
         return f
     }()
 
+    /// CLI test modes log to stderr only.
+    nonisolated(unsafe) static var toStderr = false
+
     static func write(_ message: String) {
         let line = "\(formatter.string(from: Date())) \(message)\n"
+        if toStderr {
+            FileHandle.standardError.write(Data(line.utf8))
+            return
+        }
         queue.sync {
             let path = Config.appLog
             if !FileManager.default.fileExists(atPath: path) {
