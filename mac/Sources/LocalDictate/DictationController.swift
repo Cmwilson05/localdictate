@@ -164,7 +164,30 @@ final class DictationController {
     private func keyUp(_ time: TimeInterval) {
         if ignoreNextUp { ignoreNextUp = false; return }
         guard state == .held else { return }
+        // macOS can send a false release while the keys are still down: seen on the first mic
+        // start after launch, 0.41 s into a 3 s hold (12-09). If Control is still physically down,
+        // wait for the real release instead of ending the recording.
+        if NSEvent.modifierFlags.contains(.control) {
+            Log.write("key up ignored: Control still down")
+            waitForControlRelease()
+            return
+        }
         if time - t0 < Config.tapThreshold { latch() } else { stop() }
+    }
+
+    /// Polls until Control is released, then ends the hold as a normal release would. Carbon sends
+    /// no second release event after a false one, so polling is the only signal left.
+    private func waitForControlRelease() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+            guard let self, self.state == .held else { return }
+            if NSEvent.modifierFlags.contains(.control) {
+                self.waitForControlRelease()
+                return
+            }
+            let held = ProcessInfo.processInfo.systemUptime - self.t0
+            Log.write(String(format: "Control released after %.2fs", held))
+            if held < Config.tapThreshold { self.latch() } else { self.stop() }
+        }
     }
 
     private func latch() {
