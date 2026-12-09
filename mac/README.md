@@ -28,7 +28,7 @@ A Swift package, so it also opens in Xcode (File > Open the folder). The stable 
 
 ## Recent and Retry
 
-The Recent submenu lists the last 10 recordings. A text item copies on click. A failed or no-speech item with audio still kept says "click to Retry": it transcribes the whole recording again and copies the text (no paste).
+The Recent submenu lists the last 10 recordings. A text item opens Copy and Save to Note; Save to Note puts the text on the clipboard and runs the "LocalDictate to Note" shortcut (synced from the iPhone), which saves it to the Notes folder "transcriptions". A failed or no-speech item with audio still kept says "click to Retry": it transcribes the whole recording again and copies the text (no paste).
 
 ## Logs
 

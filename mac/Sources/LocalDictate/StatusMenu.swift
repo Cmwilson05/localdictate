@@ -138,6 +138,20 @@ final class StatusMenu: NSObject, NSMenuDelegate {
                 title += hasAudio ? "(no speech - click to Retry)" : "(no speech, audio deleted)"
                 if hasAudio { sel = #selector(retryRecent(_:)) }
             }
+            if case .text = r.kind {
+                // A text item opens a submenu: Copy, or Save to Note (user decision 12-09).
+                let i = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+                let actions = NSMenu()
+                for (label, act) in [("Copy", #selector(copyRecent(_:))), ("Save to Note", #selector(saveRecentToNote(_:)))] {
+                    let a = NSMenuItem(title: label, action: act, keyEquivalent: "")
+                    a.target = self
+                    a.representedObject = r.id
+                    actions.addItem(a)
+                }
+                i.submenu = actions
+                sub.addItem(i)
+                continue
+            }
             let i = NSMenuItem(title: title, action: sel, keyEquivalent: "")
             if sel != nil {
                 i.target = self
@@ -174,6 +188,18 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     @objc private func copyRecent(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? String, let rec = library.recording(id) else { return }
         paste.copy(library.currentText(for: rec))
+    }
+
+    /// Runs the "LocalDictate to Note" shortcut (synced from the iPhone) with the transcript on the
+    /// clipboard, the same handoff the iPhone app uses; it saves to Notes' "transcriptions" folder.
+    @objc private func saveRecentToNote(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String, let rec = library.recording(id) else { return }
+        paste.copy(library.currentText(for: rec))
+        let url = URL(string: "shortcuts://run-shortcut?name=LocalDictate%20to%20Note&input=clipboard")!
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            Log.write("save to note: \(id)")
+            NSWorkspace.shared.open(url)
+        }
     }
 
     @objc private func retryRecent(_ sender: NSMenuItem) {
