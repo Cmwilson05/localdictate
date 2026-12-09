@@ -373,7 +373,7 @@ Then: Settings > Action Button > Shortcut > LocalDictate Toggle.
 ## 11. Answered by the user (12-09-26)
 
 1. Mic: the default input at all times, so a connected headset's mic when there is one (any headphones; he doesn't own AirPods). Applied in D10 and 4.2.
-2. The phone runs iOS 27. The plan keeps its iOS 26.0 deployment target, which runs on 27.
+2. The phone is an iPhone 17 Pro (not the Pro Max the speed figures come from; he corrected this 12-09), paired with Xcode as `CMW-CXQTKGDGD7`, on iOS 27. The plan keeps its iOS 26.0 deployment target, which runs on 27.
 3. Notes folder: "transcriptions". Applied in recipe A.
 
 ## Sources checked for this plan
