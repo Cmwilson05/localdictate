@@ -3,7 +3,6 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject var controller: DictationController
     @EnvironmentObject var models: ModelStore
-    @State private var pendingDelete: String?
 
     var body: some View {
         NavigationStack {
@@ -24,19 +23,17 @@ struct ContentView: View {
                     ForEach(controller.rows) { row in
                         NavigationLink(value: row.id) { RecordingRowView(row: row) }
                             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                // Not role .destructive: that would animate the row away before the confirm.
-                                Button { pendingDelete = row.id } label: { Label("Delete", systemImage: "trash") }
-                                    .tint(.red)
+                                // No confirm (his call, 12-09): a swipe deletes at once.
+                                Button(role: .destructive) { controller.delete(row.id) } label: { Label("Delete", systemImage: "trash") }
                                     .disabled(!controller.canDelete(row.id))
                             }
                             .contextMenu {
-                                RecordingMenuItems(id: row.id) { pendingDelete = row.id }
+                                RecordingMenuItems(id: row.id) { controller.delete(row.id) }
                             }
                     }
                 }
             }
             .navigationTitle("LocalDictate")
-            .confirmDelete($pendingDelete, controller: controller)
             .navigationDestination(for: String.self) { id in RecordingDetailView(id: id) }
         }
         .onAppear { controller.refreshRows() }

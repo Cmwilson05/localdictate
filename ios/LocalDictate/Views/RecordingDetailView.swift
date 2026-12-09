@@ -5,7 +5,6 @@ struct RecordingDetailView: View {
     @EnvironmentObject var controller: DictationController
     let id: String
     @Environment(\.dismiss) private var dismiss
-    @State private var pendingDelete: String?
 
     var body: some View {
         let rec = controller.recording(id)
@@ -50,10 +49,9 @@ struct RecordingDetailView: View {
                         .disabled(controller.retryingID != nil)
                 }
                 Spacer()
-                Button(role: .destructive) { pendingDelete = id } label: { Label("Delete", systemImage: "trash") }
+                Button(role: .destructive) { controller.delete(id); dismiss() } label: { Label("Delete", systemImage: "trash") }
                     .disabled(!controller.canDelete(id))
             }
         }
-        .confirmDelete($pendingDelete, controller: controller) { dismiss() }
     }
 }
