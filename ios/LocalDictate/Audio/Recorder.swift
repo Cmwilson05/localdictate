@@ -72,6 +72,13 @@ final class Recorder: @unchecked Sendable {
 
     /// Opens a new segment, installs the tap at the current input's format, and starts the engine.
     func startCapture() throws {
+        // A fresh engine every time: an engine caches the input format from when it was first
+        // touched, and after the session category or route changes (a headset mic) that stale
+        // format makes installTap raise an Objective-C exception, which crashes the app.
+        engine.stop()
+        engine.inputNode.removeTap(onBus: 0)
+        engine = AVAudioEngine()
+        observeConfigurationChanges()
         let input = engine.inputNode
         let inFormat = input.outputFormat(forBus: 0)
         guard inFormat.sampleRate > 0, inFormat.channelCount > 0 else { throw RecorderError.noInput }
