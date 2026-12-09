@@ -320,7 +320,7 @@ Run each check and stop on failure. `S=/private/tmp/claude-505/s/962232231472/sc
      - `$S/silence.log` lists pieces.
      - No notification appears, and `$S/silence.wav` still exists.
    - `diff "$B/ptt-dictate" ~/.local/bin/ptt-dictate` shows the toggle path changed only by the dispatch and the capture-first fix.
-4. **README.** Update as in 2c. Check: `grep -n -e '--status' -e '--start' -e PTT_NONOTIFY -e LocalDictate -e 'idle'` hits; `grep -c '-'` is 0.
+4. **README.** Update as in 2c. Check: `grep -n -e '--status' -e '--start' -e PTT_NONOTIFY -e LocalDictate -e 'idle'` hits; `grep -c "$(printf '\342\200\224')"` (an em dash) is 0.
 5. **Package scaffold:** `Package.swift`, `main.swift`, `Config.swift`, `Log.swift`, `Shell.swift`, a stub AppDelegate with a status item showing `mic`. Check: `swift build -c release --arch arm64` succeeds.
 6. **ServerManager, ActivityMonitor, StatusMenu** (menu items wired; hotkey code not yet registered). Check: it builds.
 7. **Hotkey, DictationController, Paster.** Check: it builds, and `grep -n AXIsProcessTrustedWithOptions Sources -r` shows the single call inside `paste()`'s else branch.
