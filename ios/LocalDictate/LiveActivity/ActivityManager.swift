@@ -30,7 +30,8 @@ final class ActivityManager {
     func end(finalState: DictationActivityAttributes.State) {
         guard let a = activity else { return }
         activity = nil
-        Task { await a.end(.init(state: finalState, staleDate: nil), dismissalPolicy: .default) }
+        // .default would leave the ended activity on the Lock Screen for up to four hours.
+        Task { await a.end(.init(state: finalState, staleDate: nil), dismissalPolicy: .immediate) }
     }
 
     /// Ends any activity left over from a process that was killed.
