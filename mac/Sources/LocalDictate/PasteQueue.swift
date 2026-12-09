@@ -13,6 +13,8 @@ final class PasteQueue {
     private var items: [Item] = []
     private var draining = false
     private var prompted = false
+    // The last paste, so a dictation that follows straight on gets a space (user decision 12-09).
+    private var lastPaste: (at: Date, app: String?, endsInSpace: Bool)?
     var onMessage: ((String) -> Void)?
 
     static var accessibilityAllowed: Bool { AXIsProcessTrusted() }
@@ -38,14 +40,34 @@ final class PasteQueue {
                 switch item {
                 case .copy(let text):
                     setClipboard(text)
-                case .paste(let text):
+                case .paste(let raw):
+                    let text = joined(raw)
                     setClipboard(text)
                     pasteNow()
+                    lastPaste = (Date(), Self.frontApp(), text.last?.isWhitespace ?? true)
                 }
                 try? await Task.sleep(nanoseconds: UInt64(Config.pasteGap * 1_000_000_000))
             }
             draining = false
         }
+    }
+
+    /// Adds a leading space when this paste follows the previous one within 60 s in the same app,
+    /// so back-to-back dictations don't run together ("dictation.And then"). Not when either side
+    /// already has the space, or when the new text starts with punctuation.
+    private func joined(_ text: String) -> String {
+        guard let last = lastPaste,
+              Date().timeIntervalSince(last.at) < Config.joinWindow,
+              last.app == Self.frontApp(),
+              !last.endsInSpace,
+              let first = text.first,
+              !first.isWhitespace, !first.isPunctuation
+        else { return text }
+        return " " + text
+    }
+
+    private static func frontApp() -> String? {
+        NSWorkspace.shared.frontmostApplication?.bundleIdentifier
     }
 
     private func setClipboard(_ text: String) {

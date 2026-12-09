@@ -30,6 +30,9 @@ enum Config {
 
     // Control-Space. While a recording is latched: Esc stops and pastes, Shift-Esc cancels and
     // discards (user decision 12-09; cancel stays for a recording that shouldn't be kept).
+    /// A paste within this many seconds of the last one, in the same app, starts with a space.
+    static let joinWindow: TimeInterval = 60
+
     static let hotkeyCode = UInt32(kVK_Space)
     static let hotkeyMods = UInt32(controlKey)
     static let escCode = UInt32(kVK_Escape)
