@@ -1,44 +1,74 @@
 import AVFoundation
+#if canImport(DictateCore)
+import DictateCore
+#endif
 import FluidAudio
 import Foundation
+#if os(iOS)
 import UIKit
+#endif
 
-struct PieceJob: Sendable {
-    let recordingID: String
-    let index: Int
-    let startSample: Int
-    let endSample: Int
-    var samples: [Float]?
-    var key: String { "\(recordingID)#\(index)" }
+public struct PieceJob: Sendable {
+    public let recordingID: String
+    public let index: Int
+    public let startSample: Int
+    public let endSample: Int
+    public var samples: [Float]?
+    public var key: String { "\(recordingID)#\(index)" }
+    public init(recordingID: String, index: Int, startSample: Int, endSample: Int, samples: [Float]?) {
+        self.recordingID = recordingID
+        self.index = index
+        self.startSample = startSample
+        self.endSample = endSample
+        self.samples = samples
+    }
 }
 
-struct PieceResult: Sendable {
-    let recordingID: String
-    let index: Int
-    let status: PieceStatus
-    let text: String
-    let error: String?
+public struct PieceResult: Sendable {
+    public let recordingID: String
+    public let index: Int
+    public let status: PieceStatus
+    public let text: String
+    public let error: String?
+    public init(recordingID: String, index: Int, status: PieceStatus, text: String, error: String?) {
+        self.recordingID = recordingID
+        self.index = index
+        self.status = status
+        self.text = text
+        self.error = error
+    }
 }
 
-enum EngineEvent: Sendable {
+public enum EngineEvent: Sendable {
     case result(PieceResult)
     case queueEmpty
     case deferred
 }
 
-enum EngineError: LocalizedError {
+public enum EngineError: LocalizedError {
     case modelMissing
-    var errorDescription: String? {
+    public var errorDescription: String? {
+        #if os(iOS)
         "The speech model is not downloaded. Open LocalDictate and tap Download model."
+        #else
+        "The speech model is not ready. See the LocalDictate menu."
+        #endif
     }
 }
 
 /// Loads the Cohere Transcribe 2.0 Nano models and works through the piece queue (plan 4.3).
-actor TranscriptionEngine {
-    static let shared = TranscriptionEngine()
+public actor TranscriptionEngine {
+    public static let shared = TranscriptionEngine()
+
+    private let unloadDelay: TimeInterval
+
+    public init(unloadDelay: TimeInterval = 60) {
+        self.unloadDelay = unloadDelay
+    }
 
     private let pipeline = CoherePipeline()
     private var models: CoherePipeline.LoadedModels?
+    private var loading: Task<CoherePipeline.LoadedModels, Error>?
     private var queue: [PieceJob] = []
     private var inFlight: Set<String> = []
     private var pumping = false
@@ -51,7 +81,7 @@ actor TranscriptionEngine {
     private var sampleLoader: (@Sendable (String, Int, Int) async -> [Float]?)?
     private var isBackground: (@Sendable () async -> Bool)?
 
-    func configure(
+    public func configure(
         sink: @escaping @Sendable (EngineEvent) async -> Void,
         sampleLoader: @escaping @Sendable (String, Int, Int) async -> [Float]?,
         isBackground: @escaping @Sendable () async -> Bool
@@ -63,30 +93,40 @@ actor TranscriptionEngine {
         if !queue.isEmpty { Task { await self.pump() } }
     }
 
-    var isIdle: Bool { queue.isEmpty && !pumping }
-    var isDeferred: Bool { deferUntilForeground || modelMissing }
-    func isQueued(_ key: String) -> Bool { inFlight.contains(key) }
+    public var isIdle: Bool { queue.isEmpty && !pumping }
+    public var isDeferred: Bool { deferUntilForeground || modelMissing }
+    public func isQueued(_ key: String) -> Bool { inFlight.contains(key) }
 
     // MARK: loading
 
-    var isLoaded: Bool { models != nil }
+    public var isLoaded: Bool { models != nil }
 
-    func loadModelsIfNeeded() async throws {
+    public func loadModelsIfNeeded() async throws {
         if models != nil { return }
-        guard let dir = ModelStore.verifiedDirectory() else { throw EngineError.modelMissing }
-        models = try await CoherePipeline.loadModels(
-            encoderDir: dir, decoderDir: dir, vocabDir: dir, model: .transcribe2Nano)
+        if let loading {
+            models = try await loading.value
+            return
+        }
+        guard let dir = ModelLocation.verifiedDirectory(base: ModelLocation.defaultBase) else { throw EngineError.modelMissing }
+        let task = Task {
+            try await CoherePipeline.loadModels(
+                encoderDir: dir, decoderDir: dir, vocabDir: dir, model: .transcribe2Nano)
+        }
+        loading = task
+        defer { loading = nil }
+        models = try await task.value
     }
 
     /// While active (a recording is running or pieces are queued) the models stay loaded.
-    /// 60 s after going inactive they are released.
-    func setActive(_ value: Bool) {
+    /// `unloadDelay` after going inactive they are released.
+    public func setActive(_ value: Bool) {
         active = value
         unloadTask?.cancel()
         unloadTask = nil
         if !value {
+            let delay = unloadDelay
             unloadTask = Task { [weak self] in
-                try? await Task.sleep(nanoseconds: 60 * 1_000_000_000)
+                try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
                 if Task.isCancelled { return }
                 await self?.unloadIfIdle()
             }
@@ -99,15 +139,21 @@ actor TranscriptionEngine {
 
     // MARK: queue
 
-    func enqueue(_ job: PieceJob) {
+    public func enqueue(_ job: PieceJob) {
         guard !inFlight.contains(job.key) else { return }
         inFlight.insert(job.key)
         queue.append(job)
         Task { await self.pump() }
     }
 
+    /// Drops queued jobs for a recording, with no sink events.
+    public func cancel(recordingID: String) {
+        for j in queue where j.recordingID == recordingID { inFlight.remove(j.key) }
+        queue.removeAll { $0.recordingID == recordingID }
+    }
+
     /// Called when the app becomes active, or when the model becomes ready: allow work again.
-    func clearDeferral() {
+    public func clearDeferral() {
         deferUntilForeground = false
         modelMissing = false
     }
@@ -217,7 +263,7 @@ actor TranscriptionEngine {
     }
 
     /// Whole recording: 35 s windows with 5 s overlap (D8 retry, TranscribeAudioFile).
-    func transcribeWhole(_ samples: [Float]) async throws -> String {
+    public func transcribeWhole(_ samples: [Float]) async throws -> String {
         try await loadModelsIfNeeded()
         guard let models else { throw EngineError.modelMissing }
         let bg = await beginBackgroundTask("transcribe-whole")
@@ -229,9 +275,12 @@ actor TranscriptionEngine {
 
     // MARK: background time
 
+    #if os(iOS)
+    typealias BackgroundID = UIBackgroundTaskIdentifier
+
     /// With an expiration handler: without one, iOS kills the app when background time runs out.
     /// On expiry the task is ended at once and further work waits for the foreground.
-    private func beginBackgroundTask(_ name: String) async -> UIBackgroundTaskIdentifier {
+    private func beginBackgroundTask(_ name: String) async -> BackgroundID {
         await MainActor.run {
             let box = BackgroundTaskBox()
             box.id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
@@ -242,47 +291,23 @@ actor TranscriptionEngine {
         }
     }
 
+    private func endBackgroundTask(_ id: BackgroundID) async {
+        await MainActor.run { if id != .invalid { UIApplication.shared.endBackgroundTask(id) } }
+    }
+    #else
+    typealias BackgroundID = Int
+    private func beginBackgroundTask(_ name: String) async -> BackgroundID { 0 }
+    private func endBackgroundTask(_ id: BackgroundID) async {}
+    #endif
+
     private func backgroundTimeExpired() {
         deferUntilForeground = true
     }
-
-    private func endBackgroundTask(_ id: UIBackgroundTaskIdentifier) async {
-        await MainActor.run { if id != .invalid { UIApplication.shared.endBackgroundTask(id) } }
-    }
 }
 
-/// Decodes any audio file AVAudioFile can read to 16 kHz mono Float.
-enum AudioFileLoader {
-    static func floats(from url: URL) throws -> [Float] {
-        let file = try AVAudioFile(forReading: url)
-        let inFormat = file.processingFormat
-        guard let converter = AVAudioConverter(from: inFormat, to: Recorder.outFormat) else { throw RecorderError.cannotConvert }
-        var result: [Float] = []
-        let chunk: AVAudioFrameCount = 65_536
-        while file.framePosition < file.length {
-            guard let inBuf = AVAudioPCMBuffer(pcmFormat: inFormat, frameCapacity: chunk) else { break }
-            try file.read(into: inBuf, frameCount: chunk)
-            if inBuf.frameLength == 0 { break }
-            let cap = AVAudioFrameCount(Double(inBuf.frameLength) * 16_000 / inFormat.sampleRate) + 64
-            guard let out = AVAudioPCMBuffer(pcmFormat: Recorder.outFormat, frameCapacity: cap) else { break }
-            var consumed = false
-            var err: NSError?
-            converter.convert(to: out, error: &err) { _, status in
-                if consumed { status.pointee = .noDataNow; return nil }
-                consumed = true
-                status.pointee = .haveData
-                return inBuf
-            }
-            if let err { throw err }
-            if let ch = out.floatChannelData?[0] {
-                result.append(contentsOf: UnsafeBufferPointer(start: ch, count: Int(out.frameLength)))
-            }
-        }
-        return result
-    }
-}
-
+#if os(iOS)
 @MainActor
 private final class BackgroundTaskBox {
     var id: UIBackgroundTaskIdentifier = .invalid
 }
+#endif

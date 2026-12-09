@@ -16,6 +16,7 @@ def swift_files(rel, recursive=False):
     return sorted(out)
 
 core = swift_files('Core/Sources/DictateCore')
+engine = swift_files('Core/Sources/DictateEngine')
 app = swift_files('LocalDictate', recursive=True)
 shared = swift_files('Shared')
 widget = swift_files('LocalDictateActivity')
@@ -38,6 +39,7 @@ def add_fr(key, name, ftype, tree='"<group>"', extra=''):
     return i
 
 for f in core: add_fr('core/'+f, os.path.basename(f), 'lastKnownFileType = sourcecode.swift')
+for f in engine: add_fr('engine/'+f, os.path.basename(f), 'lastKnownFileType = sourcecode.swift')
 for f in app: add_fr('app/'+f, os.path.basename(f), 'lastKnownFileType = sourcecode.swift')
 for f in shared: add_fr('shared/'+f, f, 'lastKnownFileType = sourcecode.swift')
 for f in widget: add_fr('widget/'+f, f, 'lastKnownFileType = sourcecode.swift')
@@ -54,6 +56,7 @@ def bf(phase_name, key, label, extra=''):
     return i
 
 app_src = [bf('Sources', 'core/'+f, os.path.basename(f)) for f in core]
+app_src += [bf('Sources', 'engine/'+f, os.path.basename(f)) for f in engine]
 app_src += [bf('Sources', 'app/'+f, os.path.basename(f)) for f in app]
 app_src += [bf('Sources', 'shared/'+f, f) for f in shared]
 ext_src = [bf('Sources', 'shared/'+f, f) for f in shared]
@@ -92,9 +95,10 @@ for d in sorted(sub):
 g_app = mk('LocalDictate', app_children, path='LocalDictate')
 g_shared = mk('Shared', [(fileref['shared/'+f], f) for f in shared], path='Shared')
 g_core = mk('Core', [(fileref['core/'+f], os.path.basename(f)) for f in core], path='Core/Sources/DictateCore', gname='Core')
+g_engine = mk('Engine', [(fileref['engine/'+f], os.path.basename(f)) for f in engine], path='Core/Sources/DictateEngine', gname='Engine')
 g_widget = mk('LocalDictateActivity', [(fileref['widget/'+f], f) for f in widget] + [(fileref['widget/Info.plist'], 'Info.plist')], path='LocalDictateActivity')
 g_prod = mk('Products', [(app_prod, 'LocalDictate.app'), (ext_prod, 'LocalDictateActivity.appex')], gname='Products')
-g_root = mk('', [g_app, g_shared, g_core, g_widget, g_prod])
+g_root = mk('', [g_app, g_shared, g_core, g_engine, g_widget, g_prod])
 # the root group is written without a name comment
 groups[-1] = groups[-1].replace(f'{g_root[0]} /*  */', g_root[0])
 
@@ -111,7 +115,7 @@ def lst(items, label=None):
 def files_of(ids, names):
     return '\n'.join(f'\t\t\t\t{i} /* {n} */,' for i, n in zip(ids, names))
 
-app_src_names = [os.path.basename(f) + ' in Sources' for f in core] + [os.path.basename(f) + ' in Sources' for f in app] + [f + ' in Sources' for f in shared]
+app_src_names = [os.path.basename(f) + ' in Sources' for f in core] + [os.path.basename(f) + ' in Sources' for f in engine] + [os.path.basename(f) + ' in Sources' for f in app] + [f + ' in Sources' for f in shared]
 ext_src_names = [f + ' in Sources' for f in shared] + [f + ' in Sources' for f in widget]
 
 common = '''CLANG_ENABLE_MODULES = YES;
@@ -455,4 +459,4 @@ out = f'''// !$*UTF8*$!
 '''
 os.makedirs(os.path.join(ROOT, 'LocalDictate.xcodeproj'), exist_ok=True)
 open(os.path.join(ROOT, 'LocalDictate.xcodeproj/project.pbxproj'), 'w').write(out)
-print('wrote pbxproj:', len(core), 'core,', len(app), 'app,', len(shared), 'shared,', len(widget), 'widget swift files')
+print('wrote pbxproj:', len(core), 'core,', len(engine), 'engine,', len(app), 'app,', len(shared), 'shared,', len(widget), 'widget swift files')

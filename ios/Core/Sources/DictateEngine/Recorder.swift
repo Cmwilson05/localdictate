@@ -1,10 +1,13 @@
 import AVFoundation
+#if canImport(DictateCore)
+import DictateCore
+#endif
 import Foundation
 
-enum RecorderError: LocalizedError {
+public enum RecorderError: LocalizedError {
     case noInput
     case cannotConvert
-    var errorDescription: String? {
+    public var errorDescription: String? {
         switch self {
         case .noInput: return "No microphone input is available."
         case .cannotConvert: return "Cannot convert the microphone format to 16 kHz mono."
@@ -15,22 +18,22 @@ enum RecorderError: LocalizedError {
 /// AVAudioEngine capture to 16 kHz mono, segment WAV files, and the piece cutter (plan 4.1).
 /// Engine calls happen on the caller's thread (the main actor); file and cutter state live on `io`.
 /// The callbacks are invoked on the main queue, in order.
-final class Recorder: @unchecked Sendable {
-    static let outFormat = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)!
-    static let segmentRolloverSamples = 5 * 60 * 16_000
+public final class Recorder: @unchecked Sendable {
+    public static let outFormat = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)!
+    public static let segmentRolloverSamples = 5 * 60 * 16_000
 
-    var onPiece: (@Sendable (Piece) -> Void)?
-    var onSegmentOpened: (@Sendable (Segment) -> Void)?
-    var onSegmentProgress: (@Sendable (String, Int) -> Void)?
-    var onSegmentClosed: (@Sendable (String, Int) -> Void)?
-    var onError: (@Sendable (String) -> Void)?
+    public var onPiece: (@Sendable (Piece) -> Void)?
+    public var onSegmentOpened: (@Sendable (Segment) -> Void)?
+    public var onSegmentProgress: (@Sendable (String, Int) -> Void)?
+    public var onSegmentClosed: (@Sendable (String, Int) -> Void)?
+    public var onError: (@Sendable (String) -> Void)?
 
     private var engine = AVAudioEngine()
     private let io = DispatchQueue(label: "recorder.io")
     private var configObserver: NSObjectProtocol?
 
     // main-thread state
-    private(set) var capturing = false
+    public private(set) var capturing = false
     private var lastRebuild = Date.distantPast
 
     // io-queue state
@@ -46,9 +49,9 @@ final class Recorder: @unchecked Sendable {
     private var rebuildScheduled = false
     private var retryArmed = false   // cleared by finish(), so a stop wins over a pending retry
     /// Capture stopped and could not restart (after a route change). Main queue.
-    var onCaptureLost: ((String) -> Void)?
+    public var onCaptureLost: ((String) -> Void)?
 
-    init() {
+    public init() {
         observeConfigurationChanges()
     }
 
@@ -63,7 +66,7 @@ final class Recorder: @unchecked Sendable {
     }
 
     /// Starts a fresh recording in `folder`.
-    func begin(folder: URL) {
+    public func begin(folder: URL) {
         io.sync {
             self.folder = folder
             self.writer = nil
@@ -75,7 +78,7 @@ final class Recorder: @unchecked Sendable {
     }
 
     /// Opens a new segment, installs the tap at the current input's format, and starts the engine.
-    func startCapture() throws {
+    public func startCapture() throws {
         // A fresh engine every time: an engine caches the input format from when it was first
         // touched, and after the session category or route changes (a headset mic) that stale
         // format makes installTap raise an Objective-C exception, which crashes the app.
@@ -110,7 +113,7 @@ final class Recorder: @unchecked Sendable {
     }
 
     /// Stops the engine and closes the current segment. Safe to call when already stopped.
-    func pauseCapture() {
+    public func pauseCapture() {
         capturing = false
         engine.stop()
         engine.inputNode.removeTap(onBus: 0)
@@ -118,7 +121,7 @@ final class Recorder: @unchecked Sendable {
     }
 
     /// Stops capturing and flushes the cutter. Returns the final pieces.
-    func finish() -> [Piece] {
+    public func finish() -> [Piece] {
         retryArmed = false
         pauseCapture()
         return io.sync { self.cutter.flush() }
@@ -130,7 +133,7 @@ final class Recorder: @unchecked Sendable {
     /// Called on the main queue for a route change or an engine configuration change.
     /// A second call inside 0.5 s is not dropped: it runs once at the end of the window, so a
     /// configuration change that follows a route change still gets the settled format.
-    func rebuild(attempt: Int = 0) {
+    public func rebuild(attempt: Int = 0) {
         guard capturing || (attempt > 0 && retryArmed) else { return }
         retryArmed = false
         let wait = 0.5 - Date().timeIntervalSince(lastRebuild)
@@ -163,7 +166,7 @@ final class Recorder: @unchecked Sendable {
     }
 
     /// After a media services reset the old engine is unusable: make a new one and carry on.
-    func rebuildAfterMediaServicesReset() throws {
+    public func rebuildAfterMediaServicesReset() throws {
         pauseCapture()
         engine = AVAudioEngine()
         observeConfigurationChanges()
