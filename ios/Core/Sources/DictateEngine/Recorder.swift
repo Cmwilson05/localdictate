@@ -47,6 +47,8 @@ public final class Recorder: @unchecked Sendable {
     private var lastSync = Date()
     private var lastProgress = Date()
     private var rebuildScheduled = false
+    private var captureStart = Date()      // diagnostics: when startCapture began (io queue)
+    private var firstAudioDelay: TimeInterval?  // diagnostics: start to first buffer (io queue)
     private var retryArmed = false   // cleared by finish(), so a stop wins over a pending retry
     /// Capture stopped and could not restart (after a route change). Main queue.
     public var onCaptureLost: ((String) -> Void)?
@@ -92,7 +94,10 @@ public final class Recorder: @unchecked Sendable {
         guard let converter = AVAudioConverter(from: inFormat, to: Self.outFormat) else { throw RecorderError.cannotConvert }
 
         var openError: Error?
+        let began = Date()
         io.sync {
+            self.captureStart = began
+            self.firstAudioDelay = nil
             do { try self.openSegmentLocked() } catch { openError = error }
         }
         if let openError { throw openError }
@@ -119,6 +124,10 @@ public final class Recorder: @unchecked Sendable {
         engine.inputNode.removeTap(onBus: 0)
         io.sync { self.closeSegmentLocked() }
     }
+
+    /// Diagnostics for the log: seconds from the latest startCapture to its first audio buffer
+    /// (nil if none has arrived yet).
+    public func firstAudioAfter() -> TimeInterval? { io.sync { firstAudioDelay } }
 
     /// Stops capturing and flushes the cutter. Returns the final pieces.
     public func finish() -> [Piece] {
@@ -197,6 +206,7 @@ public final class Recorder: @unchecked Sendable {
 
     private func consume(_ samples: [Float]) {
         guard let writer else { return }  // between segments
+        if firstAudioDelay == nil { firstAudioDelay = Date().timeIntervalSince(captureStart) }
         do {
             try writer.append(floats: samples)
         } catch {
