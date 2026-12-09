@@ -134,6 +134,16 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         action("Edit Prompts...", #selector(editPrompts))
         menu.addItem(.separator())
 
+        menu.addItem(.sectionHeader(title: "Transcripts"))
+        let style = TranscriptStyle.load()
+        for s in TranscriptStyle.allCases {
+            let i = action(s.title, #selector(setStyle(_:)))
+            i.representedObject = s.rawValue
+            i.state = s == style ? .on : .off
+            i.toolTip = s.summary
+        }
+        menu.addItem(.separator())
+
         let login = action("Start at Login", #selector(toggleLogin))
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
 
@@ -251,6 +261,13 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     // MARK: actions
 
     @objc private func downloadModel() { models.download() }
+
+    /// Applies to whatever is transcribed after it, Retry included.
+    @objc private func setStyle(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let s = TranscriptStyle(rawValue: raw) else { return }
+        s.save()
+        Log.write("transcripts: \(s.rawValue)")
+    }
     @objc private func cancelRecording() { controller.cancel() }
 
     @objc private func copyLast() {

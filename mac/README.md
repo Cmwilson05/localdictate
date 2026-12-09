@@ -1,6 +1,6 @@
 # LocalDictate
 
-A macOS menu bar app for local dictation. It records and transcribes in-process with Cohere Transcribe 2.0 Nano (q8, English, clean mode) through FluidAudio, the same engine as the iPhone app. No Python, no server, no ffmpeg. Audio never leaves the Mac.
+A macOS menu bar app for local dictation. It records and transcribes in-process with Cohere Transcribe 2.0 Nano (q8, English, clean or verbatim) through FluidAudio, the same engine as the iPhone app. No Python, no server, no ffmpeg. Audio never leaves the Mac.
 
 ## Build and install
 
@@ -16,7 +16,7 @@ A Swift package, so it also opens in Xcode (File > Open the folder). The stable 
 - Control-Space: hold to talk and release to transcribe. A tap under 0.3 s latches recording on; tap again to transcribe. While latched, Esc stops and pastes like a second tap; Shift-Esc cancels and deletes the recording.
 - The text pastes at the cursor with Cmd-V (needs Accessibility) and stays on the clipboard. Pastes run in order, one at a time.
 - While the model is downloading, verifying or missing, the hotkey refuses to record. While it loads, recording works and the pieces wait for the load.
-- The model unloads after 10 minutes idle and reloads on the next dictation.
+- The model loads at launch and stays loaded, so a dictation never waits for it after the first load.
 
 ## Model
 
@@ -31,8 +31,9 @@ A Swift package, so it also opens in Xcode (File > Open the folder). The stable 
 - **Recording m:ss** counts up while the menu is open during a recording; the menu bar icon is unchanged.
 - **Copy Last Transcript** copies the newest transcript with text. **Copy Last with** copies it with a prompt in front, then a blank line.
 - **Recent** lists the last 10 recordings with their time and length. A transcript opens Copy, Copy with, Show in Finder and Delete. A failed or no-speech item opens Retry (while its audio is kept), Show in Finder and Delete. An item still recording or transcribing can't be opened. Retry transcribes the whole recording again and copies the text (no paste). Delete has no confirm.
-- **Clear All Recordings...** deletes every recording that isn't recording or transcribing, after one confirm. The app isn't meant to keep anything.
+- **Clear All Recordings...** deletes every recording that isn't recording or transcribing, after one confirm.
 - **Edit Prompts...** opens `~/Library/Application Support/LocalDictate/Prompts.txt` in TextEdit, writing it the first time with "Meeting summary". Each prompt is a line `# Name` with its text under it, up to the next `# ` line; anything above the first prompt is ignored. The menu reads the file each time it opens. Until the file exists the menu uses the built-in "Meeting summary". These prompts are separate from the iPhone's.
+- **Transcripts: Clean / Verbatim.** Clean (the default) leaves out fillers like "um" and repeated words; Verbatim writes everything as spoken. A change applies to what's transcribed after it, Retry included. Saved in the app's defaults as `transcriptStyle`, separate from the iPhone's.
 - Back-to-back pastes: a paste within 60 s of the last, in the same app, starts with a space.
 
 ## Logs

@@ -22,7 +22,8 @@ The app offers these actions to Shortcuts: Start Dictation, Stop Dictation (retu
 - While recording, "Recording m:ss" counts up under the Record/Stop button; a pause shows "Paused at m:ss" and stops the count.
 - Each recording: swipe left to delete (no confirm), or long-press for Copy, Copy with, Share, Share with, Retry and Delete. The same actions are on its page, where a tap on Copy or Share uses the transcript alone and a hold opens the prompts.
 - **Prompts** (top left) lists the prompts that Copy with and Share with put before the transcript, with a blank line between. Add, edit, swipe to delete, or Edit to reorder. A prompt needs a name and some text to show in the menus. It starts with "Meeting summary". The list is kept in the app's settings (`PromptStore`), separate from the Mac's.
-- **Clear All** (top right) deletes every recording that isn't recording, transcribing or being retried, after one confirm. The app isn't meant to keep anything.
+- **Settings** (the gear, top left) chooses Clean (the default) or Verbatim transcripts. A change applies to what's transcribed after it. Below that, About holds the version, the privacy facts, the consent line, the credits and the license.
+- **Clear All** (top right) deletes every recording that isn't recording, transcribing or being retried, after one confirm.
 
 ## How it is put together
 

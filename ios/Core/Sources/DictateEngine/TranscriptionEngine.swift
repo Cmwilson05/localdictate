@@ -60,9 +60,10 @@ public enum EngineError: LocalizedError {
 public actor TranscriptionEngine {
     public static let shared = TranscriptionEngine()
 
-    private let unloadDelay: TimeInterval
+    /// nil keeps the models loaded once they are (the Mac, user decision 12-09).
+    private let unloadDelay: TimeInterval?
 
-    public init(unloadDelay: TimeInterval = 60) {
+    public init(unloadDelay: TimeInterval? = 60) {
         self.unloadDelay = unloadDelay
     }
 
@@ -118,13 +119,12 @@ public actor TranscriptionEngine {
     }
 
     /// While active (a recording is running or pieces are queued) the models stay loaded.
-    /// `unloadDelay` after going inactive they are released.
+    /// `unloadDelay` after going inactive they are released, unless it is nil.
     public func setActive(_ value: Bool) {
         active = value
         unloadTask?.cancel()
         unloadTask = nil
-        if !value {
-            let delay = unloadDelay
+        if !value, let delay = unloadDelay {
             unloadTask = Task { [weak self] in
                 try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
                 if Task.isCancelled { return }
@@ -240,22 +240,23 @@ public actor TranscriptionEngine {
 
     // MARK: decoding
 
-    private func decode(_ samples: [Float]) async throws -> (text: String, capped: Int) {
+    private func decode(_ samples: [Float], mode: CohereAsrConfig.TranscriptMode) async throws -> (text: String, capped: Int) {
         guard let models else { throw EngineError.modelMissing }
-        let r = try await pipeline.transcribe(audio: samples, models: models, language: .english, transcriptMode: .clean)
+        let r = try await pipeline.transcribe(audio: samples, models: models, language: .english, transcriptMode: mode)
         return (r.text.trimmingCharacters(in: .whitespacesAndNewlines), r.cappedWindows)
     }
 
     /// One piece (D7), with the split retry of D8 when the result is empty or capped.
     private func transcribePiece(_ samples: [Float]) async throws -> String {
-        let first = try await decode(samples)
+        let mode = TranscriptStyle.load().cohereMode
+        let first = try await decode(samples, mode: mode)
         guard first.text.isEmpty || first.capped > 0 else { return first.text }
         let lo = samples.count * 3 / 8, hi = samples.count * 5 / 8
         let cut = Silence.quietestCutPoint(in: samples, range: lo..<hi) ?? samples.count / 2
         var parts: [String] = []
         for half in [Array(samples[0..<cut]), Array(samples[cut...])] {
             if Silence.isEffectivelySilent(half[...]) { continue }
-            let t = try await decode(half).text
+            let t = try await decode(half, mode: mode).text
             if !t.isEmpty { parts.append(t) }
         }
         let joined = parts.joined(separator: " ")
@@ -269,7 +270,8 @@ public actor TranscriptionEngine {
         let bg = await beginBackgroundTask("transcribe-whole")
         defer { Task { await self.endBackgroundTask(bg) } }
         let r = try await pipeline.transcribeLong(
-            audio: samples, models: models, language: .english, transcriptMode: .clean, chunking: .sliding)
+            audio: samples, models: models, language: .english, transcriptMode: TranscriptStyle.load().cohereMode,
+            chunking: .sliding)
         return r.text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
@@ -311,3 +313,12 @@ private final class BackgroundTaskBox {
     var id: UIBackgroundTaskIdentifier = .invalid
 }
 #endif
+
+private extension TranscriptStyle {
+    var cohereMode: CohereAsrConfig.TranscriptMode {
+        switch self {
+        case .clean: return .clean
+        case .verbatim: return .verbatim
+        }
+    }
+}

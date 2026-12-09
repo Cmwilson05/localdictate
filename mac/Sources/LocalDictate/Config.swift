@@ -18,8 +18,6 @@ enum Config {
     static let shutdownWait: TimeInterval = 10
     static let pasteGap: TimeInterval = 0.25
     static let transcribeTimeout: TimeInterval = 300   // CLI
-    /// The Mac unloads the model after 10 minutes idle (PORT-PLAN D7).
-    static let unloadDelay: TimeInterval = 600
 
     static var cliMode = false
     static var testFailPieces: Bool { cliMode && env["DICTATE_TEST_FAIL_PIECES"] == "1" }

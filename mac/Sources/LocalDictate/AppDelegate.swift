@@ -1,4 +1,5 @@
 import AppKit
+import DictateCore
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -13,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         Log.write("launch 0.2")
         UserDefaults.standard.removeObject(forKey: "mode")
+        Log.write("transcripts: \(TranscriptStyle.load().rawValue)")
         try? FileManager.default.createDirectory(at: Config.recordingsRoot, withIntermediateDirectories: true)
         try? FileManager.default.createDirectory(at: Config.modelBase, withIntermediateDirectories: true)
 

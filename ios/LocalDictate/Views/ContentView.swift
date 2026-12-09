@@ -6,6 +6,7 @@ struct ContentView: View {
     @EnvironmentObject var prompts: PromptStore
     @State private var confirmClear = false
     @State private var showPrompts = false
+    @State private var showSettings = false
 
     var body: some View {
         NavigationStack {
@@ -37,8 +38,9 @@ struct ContentView: View {
             }
             .navigationTitle("LocalDictate")
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItemGroup(placement: .topBarLeading) {
                     Button { showPrompts = true } label: { Label("Prompts", systemImage: "text.badge.plus") }
+                    Button { showSettings = true } label: { Label("Settings", systemImage: "gearshape") }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Clear All", role: .destructive) { confirmClear = true }
@@ -52,6 +54,7 @@ struct ContentView: View {
             }) {
                 PromptsView().environmentObject(prompts)
             }
+            .sheet(isPresented: $showSettings) { SettingsView() }
             .confirmationDialog("Delete all \(controller.clearableCount) recording\(controller.clearableCount == 1 ? "" : "s")?",
                                 isPresented: $confirmClear, titleVisibility: .visible) {
                 Button("Delete All", role: .destructive) { controller.clearAll() }

@@ -2,9 +2,10 @@ import DictateCore
 import DictateEngine
 import Foundation
 
-/// The one transcription engine of the Mac app. It unloads the model after 10 minutes idle (D7).
+/// The one transcription engine of the Mac app. It keeps the model loaded: the user's decision
+/// on 12-09, reversing the 10-minute idle unload of D7, after a reload took 30 s.
 enum MacEngine {
-    static let shared = TranscriptionEngine(unloadDelay: Config.unloadDelay)
+    static let shared = TranscriptionEngine(unloadDelay: nil)
 }
 
 @MainActor
@@ -75,7 +76,7 @@ final class ModelManager {
         }
     }
 
-    /// Loads the model at launch and arms the idle unload.
+    /// Loads the model at launch. It stays loaded.
     private func load() async {
         state = .loading
         await engine.setActive(true)
@@ -92,7 +93,7 @@ final class ModelManager {
         onReady?()
     }
 
-    /// After an idle unload: bring the model back when a dictation starts. The menu shows "Loading".
+    /// If the model isn't loaded when a dictation starts, bring it back. The menu shows "Loading".
     func reloadIfNeeded() {
         guard state == .ready else { return }
         Task {

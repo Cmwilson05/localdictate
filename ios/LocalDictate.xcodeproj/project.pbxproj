@@ -18,33 +18,35 @@
 		A10000000000000000000009 /* Silence.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000009 /* Silence.swift */; };
 		A1000000000000000000000A /* StatusLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000A /* StatusLine.swift */; };
 		A1000000000000000000000B /* TranscriptAssembler.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000B /* TranscriptAssembler.swift */; };
-		A1000000000000000000000C /* WAVWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000C /* WAVWriter.swift */; };
-		A1000000000000000000000D /* AudioFileLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000D /* AudioFileLoader.swift */; };
-		A1000000000000000000000E /* ModelInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000E /* ModelInstaller.swift */; };
-		A1000000000000000000000F /* Recorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000F /* Recorder.swift */; };
-		A10000000000000000000010 /* TranscriptionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000010 /* TranscriptionEngine.swift */; };
-		A10000000000000000000011 /* AudioSessionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000011 /* AudioSessionController.swift */; };
-		A10000000000000000000012 /* DebugLaunch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000012 /* DebugLaunch.swift */; };
-		A10000000000000000000013 /* DictationController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000013 /* DictationController.swift */; };
-		A10000000000000000000014 /* AppShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000014 /* AppShortcuts.swift */; };
-		A10000000000000000000015 /* RecordingIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000015 /* RecordingIntents.swift */; };
-		A10000000000000000000016 /* ActivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000016 /* ActivityManager.swift */; };
-		A10000000000000000000017 /* LocalDictateApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000017 /* LocalDictateApp.swift */; };
-		A10000000000000000000018 /* PromptStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000018 /* PromptStore.swift */; };
-		A10000000000000000000019 /* PromptsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000019 /* PromptsView.swift */; };
-		A1000000000000000000001A /* ModelStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001A /* ModelStore.swift */; };
-		A1000000000000000000001B /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001B /* ContentView.swift */; };
-		A1000000000000000000001C /* RecordingActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001C /* RecordingActions.swift */; };
-		A1000000000000000000001D /* RecordingDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001D /* RecordingDetailView.swift */; };
-		A1000000000000000000001E /* DictationActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001E /* DictationActivityAttributes.swift */; };
-		A1000000000000000000001F /* LiveActivityIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001F /* LiveActivityIntents.swift */; };
-		A10000000000000000000020 /* DictationActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001E /* DictationActivityAttributes.swift */; };
-		A10000000000000000000021 /* LiveActivityIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001F /* LiveActivityIntents.swift */; };
-		A10000000000000000000022 /* DictationLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000020 /* DictationLiveActivity.swift */; };
-		A10000000000000000000023 /* LocalDictateActivityBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000021 /* LocalDictateActivityBundle.swift */; };
-		A10000000000000000000024 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000024 /* Assets.xcassets */; };
-		A10000000000000000000025 /* LocalDictateActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A20000000000000000000027 /* LocalDictateActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		A10000000000000000000026 /* FluidAudio in Frameworks */ = {isa = PBXBuildFile; productRef = AC0000000000000000000001 /* FluidAudio */; };
+		A1000000000000000000000C /* TranscriptStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000C /* TranscriptStyle.swift */; };
+		A1000000000000000000000D /* WAVWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000D /* WAVWriter.swift */; };
+		A1000000000000000000000E /* AudioFileLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000E /* AudioFileLoader.swift */; };
+		A1000000000000000000000F /* ModelInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000F /* ModelInstaller.swift */; };
+		A10000000000000000000010 /* Recorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000010 /* Recorder.swift */; };
+		A10000000000000000000011 /* TranscriptionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000011 /* TranscriptionEngine.swift */; };
+		A10000000000000000000012 /* AudioSessionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000012 /* AudioSessionController.swift */; };
+		A10000000000000000000013 /* DebugLaunch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000013 /* DebugLaunch.swift */; };
+		A10000000000000000000014 /* DictationController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000014 /* DictationController.swift */; };
+		A10000000000000000000015 /* AppShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000015 /* AppShortcuts.swift */; };
+		A10000000000000000000016 /* RecordingIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000016 /* RecordingIntents.swift */; };
+		A10000000000000000000017 /* ActivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000017 /* ActivityManager.swift */; };
+		A10000000000000000000018 /* LocalDictateApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000018 /* LocalDictateApp.swift */; };
+		A10000000000000000000019 /* PromptStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000019 /* PromptStore.swift */; };
+		A1000000000000000000001A /* PromptsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001A /* PromptsView.swift */; };
+		A1000000000000000000001B /* ModelStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001B /* ModelStore.swift */; };
+		A1000000000000000000001C /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001C /* ContentView.swift */; };
+		A1000000000000000000001D /* RecordingActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001D /* RecordingActions.swift */; };
+		A1000000000000000000001E /* RecordingDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001E /* RecordingDetailView.swift */; };
+		A1000000000000000000001F /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001F /* SettingsView.swift */; };
+		A10000000000000000000020 /* DictationActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000020 /* DictationActivityAttributes.swift */; };
+		A10000000000000000000021 /* LiveActivityIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000021 /* LiveActivityIntents.swift */; };
+		A10000000000000000000022 /* DictationActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000020 /* DictationActivityAttributes.swift */; };
+		A10000000000000000000023 /* LiveActivityIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000021 /* LiveActivityIntents.swift */; };
+		A10000000000000000000024 /* DictationLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000022 /* DictationLiveActivity.swift */; };
+		A10000000000000000000025 /* LocalDictateActivityBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000023 /* LocalDictateActivityBundle.swift */; };
+		A10000000000000000000026 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000026 /* Assets.xcassets */; };
+		A10000000000000000000027 /* LocalDictateActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A20000000000000000000029 /* LocalDictateActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A10000000000000000000028 /* FluidAudio in Frameworks */ = {isa = PBXBuildFile; productRef = AC0000000000000000000001 /* FluidAudio */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -64,7 +66,7 @@
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
-				A10000000000000000000025 /* LocalDictateActivity.appex in Embed Foundation Extensions */,
+				A10000000000000000000027 /* LocalDictateActivity.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -83,34 +85,36 @@
 		A20000000000000000000009 /* Silence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Silence.swift; sourceTree = "<group>"; };
 		A2000000000000000000000A /* StatusLine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusLine.swift; sourceTree = "<group>"; };
 		A2000000000000000000000B /* TranscriptAssembler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptAssembler.swift; sourceTree = "<group>"; };
-		A2000000000000000000000C /* WAVWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WAVWriter.swift; sourceTree = "<group>"; };
-		A2000000000000000000000D /* AudioFileLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioFileLoader.swift; sourceTree = "<group>"; };
-		A2000000000000000000000E /* ModelInstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelInstaller.swift; sourceTree = "<group>"; };
-		A2000000000000000000000F /* Recorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Recorder.swift; sourceTree = "<group>"; };
-		A20000000000000000000010 /* TranscriptionEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptionEngine.swift; sourceTree = "<group>"; };
-		A20000000000000000000011 /* AudioSessionController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioSessionController.swift; sourceTree = "<group>"; };
-		A20000000000000000000012 /* DebugLaunch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugLaunch.swift; sourceTree = "<group>"; };
-		A20000000000000000000013 /* DictationController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationController.swift; sourceTree = "<group>"; };
-		A20000000000000000000014 /* AppShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShortcuts.swift; sourceTree = "<group>"; };
-		A20000000000000000000015 /* RecordingIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingIntents.swift; sourceTree = "<group>"; };
-		A20000000000000000000016 /* ActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityManager.swift; sourceTree = "<group>"; };
-		A20000000000000000000017 /* LocalDictateApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalDictateApp.swift; sourceTree = "<group>"; };
-		A20000000000000000000018 /* PromptStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptStore.swift; sourceTree = "<group>"; };
-		A20000000000000000000019 /* PromptsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptsView.swift; sourceTree = "<group>"; };
-		A2000000000000000000001A /* ModelStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelStore.swift; sourceTree = "<group>"; };
-		A2000000000000000000001B /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
-		A2000000000000000000001C /* RecordingActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingActions.swift; sourceTree = "<group>"; };
-		A2000000000000000000001D /* RecordingDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingDetailView.swift; sourceTree = "<group>"; };
-		A2000000000000000000001E /* DictationActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationActivityAttributes.swift; sourceTree = "<group>"; };
-		A2000000000000000000001F /* LiveActivityIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityIntents.swift; sourceTree = "<group>"; };
-		A20000000000000000000020 /* DictationLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationLiveActivity.swift; sourceTree = "<group>"; };
-		A20000000000000000000021 /* LocalDictateActivityBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalDictateActivityBundle.swift; sourceTree = "<group>"; };
-		A20000000000000000000022 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		A20000000000000000000023 /* LocalDictate.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LocalDictate.entitlements; sourceTree = "<group>"; };
-		A20000000000000000000024 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		A20000000000000000000025 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		A20000000000000000000026 /* LocalDictate.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LocalDictate.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		A20000000000000000000027 /* LocalDictateActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LocalDictateActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A2000000000000000000000C /* TranscriptStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptStyle.swift; sourceTree = "<group>"; };
+		A2000000000000000000000D /* WAVWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WAVWriter.swift; sourceTree = "<group>"; };
+		A2000000000000000000000E /* AudioFileLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioFileLoader.swift; sourceTree = "<group>"; };
+		A2000000000000000000000F /* ModelInstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelInstaller.swift; sourceTree = "<group>"; };
+		A20000000000000000000010 /* Recorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Recorder.swift; sourceTree = "<group>"; };
+		A20000000000000000000011 /* TranscriptionEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptionEngine.swift; sourceTree = "<group>"; };
+		A20000000000000000000012 /* AudioSessionController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioSessionController.swift; sourceTree = "<group>"; };
+		A20000000000000000000013 /* DebugLaunch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugLaunch.swift; sourceTree = "<group>"; };
+		A20000000000000000000014 /* DictationController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationController.swift; sourceTree = "<group>"; };
+		A20000000000000000000015 /* AppShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShortcuts.swift; sourceTree = "<group>"; };
+		A20000000000000000000016 /* RecordingIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingIntents.swift; sourceTree = "<group>"; };
+		A20000000000000000000017 /* ActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityManager.swift; sourceTree = "<group>"; };
+		A20000000000000000000018 /* LocalDictateApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalDictateApp.swift; sourceTree = "<group>"; };
+		A20000000000000000000019 /* PromptStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptStore.swift; sourceTree = "<group>"; };
+		A2000000000000000000001A /* PromptsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptsView.swift; sourceTree = "<group>"; };
+		A2000000000000000000001B /* ModelStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelStore.swift; sourceTree = "<group>"; };
+		A2000000000000000000001C /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		A2000000000000000000001D /* RecordingActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingActions.swift; sourceTree = "<group>"; };
+		A2000000000000000000001E /* RecordingDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingDetailView.swift; sourceTree = "<group>"; };
+		A2000000000000000000001F /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		A20000000000000000000020 /* DictationActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationActivityAttributes.swift; sourceTree = "<group>"; };
+		A20000000000000000000021 /* LiveActivityIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityIntents.swift; sourceTree = "<group>"; };
+		A20000000000000000000022 /* DictationLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationLiveActivity.swift; sourceTree = "<group>"; };
+		A20000000000000000000023 /* LocalDictateActivityBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalDictateActivityBundle.swift; sourceTree = "<group>"; };
+		A20000000000000000000024 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A20000000000000000000025 /* LocalDictate.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LocalDictate.entitlements; sourceTree = "<group>"; };
+		A20000000000000000000026 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A20000000000000000000027 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A20000000000000000000028 /* LocalDictate.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LocalDictate.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000000000000000000029 /* LocalDictateActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LocalDictateActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -118,7 +122,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A10000000000000000000026 /* FluidAudio in Frameworks */,
+				A10000000000000000000028 /* FluidAudio in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -135,7 +139,7 @@
 		A40000000000000000000001 /* Audio */ = {
 			isa = PBXGroup;
 			children = (
-				A20000000000000000000011 /* AudioSessionController.swift */,
+				A20000000000000000000012 /* AudioSessionController.swift */,
 			);
 			path = Audio;
 			sourceTree = "<group>";
@@ -143,7 +147,7 @@
 		A40000000000000000000002 /* Debug */ = {
 			isa = PBXGroup;
 			children = (
-				A20000000000000000000012 /* DebugLaunch.swift */,
+				A20000000000000000000013 /* DebugLaunch.swift */,
 			);
 			path = Debug;
 			sourceTree = "<group>";
@@ -151,8 +155,8 @@
 		A40000000000000000000003 /* Intents */ = {
 			isa = PBXGroup;
 			children = (
-				A20000000000000000000014 /* AppShortcuts.swift */,
-				A20000000000000000000015 /* RecordingIntents.swift */,
+				A20000000000000000000015 /* AppShortcuts.swift */,
+				A20000000000000000000016 /* RecordingIntents.swift */,
 			);
 			path = Intents;
 			sourceTree = "<group>";
@@ -160,7 +164,7 @@
 		A40000000000000000000004 /* LiveActivity */ = {
 			isa = PBXGroup;
 			children = (
-				A20000000000000000000016 /* ActivityManager.swift */,
+				A20000000000000000000017 /* ActivityManager.swift */,
 			);
 			path = LiveActivity;
 			sourceTree = "<group>";
@@ -168,8 +172,8 @@
 		A40000000000000000000005 /* Prompts */ = {
 			isa = PBXGroup;
 			children = (
-				A20000000000000000000018 /* PromptStore.swift */,
-				A20000000000000000000019 /* PromptsView.swift */,
+				A20000000000000000000019 /* PromptStore.swift */,
+				A2000000000000000000001A /* PromptsView.swift */,
 			);
 			path = Prompts;
 			sourceTree = "<group>";
@@ -177,7 +181,7 @@
 		A40000000000000000000006 /* Transcription */ = {
 			isa = PBXGroup;
 			children = (
-				A2000000000000000000001A /* ModelStore.swift */,
+				A2000000000000000000001B /* ModelStore.swift */,
 			);
 			path = Transcription;
 			sourceTree = "<group>";
@@ -185,9 +189,10 @@
 		A40000000000000000000007 /* Views */ = {
 			isa = PBXGroup;
 			children = (
-				A2000000000000000000001B /* ContentView.swift */,
-				A2000000000000000000001C /* RecordingActions.swift */,
-				A2000000000000000000001D /* RecordingDetailView.swift */,
+				A2000000000000000000001C /* ContentView.swift */,
+				A2000000000000000000001D /* RecordingActions.swift */,
+				A2000000000000000000001E /* RecordingDetailView.swift */,
+				A2000000000000000000001F /* SettingsView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -195,11 +200,11 @@
 		A40000000000000000000008 /* LocalDictate */ = {
 			isa = PBXGroup;
 			children = (
-				A20000000000000000000013 /* DictationController.swift */,
-				A20000000000000000000017 /* LocalDictateApp.swift */,
-				A20000000000000000000023 /* LocalDictate.entitlements */,
-				A20000000000000000000022 /* Info.plist */,
-				A20000000000000000000024 /* Assets.xcassets */,
+				A20000000000000000000014 /* DictationController.swift */,
+				A20000000000000000000018 /* LocalDictateApp.swift */,
+				A20000000000000000000025 /* LocalDictate.entitlements */,
+				A20000000000000000000024 /* Info.plist */,
+				A20000000000000000000026 /* Assets.xcassets */,
 				A40000000000000000000001 /* Audio */,
 				A40000000000000000000002 /* Debug */,
 				A40000000000000000000003 /* Intents */,
@@ -214,8 +219,8 @@
 		A40000000000000000000009 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
-				A2000000000000000000001E /* DictationActivityAttributes.swift */,
-				A2000000000000000000001F /* LiveActivityIntents.swift */,
+				A20000000000000000000020 /* DictationActivityAttributes.swift */,
+				A20000000000000000000021 /* LiveActivityIntents.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -234,7 +239,8 @@
 				A20000000000000000000009 /* Silence.swift */,
 				A2000000000000000000000A /* StatusLine.swift */,
 				A2000000000000000000000B /* TranscriptAssembler.swift */,
-				A2000000000000000000000C /* WAVWriter.swift */,
+				A2000000000000000000000C /* TranscriptStyle.swift */,
+				A2000000000000000000000D /* WAVWriter.swift */,
 			);
 			name = Core;
 			path = Core/Sources/DictateCore;
@@ -243,10 +249,10 @@
 		A4000000000000000000000B /* Engine */ = {
 			isa = PBXGroup;
 			children = (
-				A2000000000000000000000D /* AudioFileLoader.swift */,
-				A2000000000000000000000E /* ModelInstaller.swift */,
-				A2000000000000000000000F /* Recorder.swift */,
-				A20000000000000000000010 /* TranscriptionEngine.swift */,
+				A2000000000000000000000E /* AudioFileLoader.swift */,
+				A2000000000000000000000F /* ModelInstaller.swift */,
+				A20000000000000000000010 /* Recorder.swift */,
+				A20000000000000000000011 /* TranscriptionEngine.swift */,
 			);
 			name = Engine;
 			path = Core/Sources/DictateEngine;
@@ -255,9 +261,9 @@
 		A4000000000000000000000C /* LocalDictateActivity */ = {
 			isa = PBXGroup;
 			children = (
-				A20000000000000000000020 /* DictationLiveActivity.swift */,
-				A20000000000000000000021 /* LocalDictateActivityBundle.swift */,
-				A20000000000000000000025 /* Info.plist */,
+				A20000000000000000000022 /* DictationLiveActivity.swift */,
+				A20000000000000000000023 /* LocalDictateActivityBundle.swift */,
+				A20000000000000000000027 /* Info.plist */,
 			);
 			path = LocalDictateActivity;
 			sourceTree = "<group>";
@@ -265,8 +271,8 @@
 		A4000000000000000000000D /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				A20000000000000000000026 /* LocalDictate.app */,
-				A20000000000000000000027 /* LocalDictateActivity.appex */,
+				A20000000000000000000028 /* LocalDictate.app */,
+				A20000000000000000000029 /* LocalDictateActivity.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -305,7 +311,7 @@
 				AC0000000000000000000001 /* FluidAudio */,
 			);
 			productName = LocalDictate;
-			productReference = A20000000000000000000026 /* LocalDictate.app */;
+			productReference = A20000000000000000000028 /* LocalDictate.app */;
 			productType = "com.apple.product-type.application";
 		};
 		A50000000000000000000002 /* LocalDictateActivity */ = {
@@ -322,7 +328,7 @@
 			);
 			name = LocalDictateActivity;
 			productName = LocalDictateActivity;
-			productReference = A20000000000000000000027 /* LocalDictateActivity.appex */;
+			productReference = A20000000000000000000029 /* LocalDictateActivity.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
@@ -370,7 +376,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A10000000000000000000024 /* Assets.xcassets in Resources */,
+				A10000000000000000000026 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -399,26 +405,28 @@
 				A10000000000000000000009 /* Silence.swift in Sources */,
 				A1000000000000000000000A /* StatusLine.swift in Sources */,
 				A1000000000000000000000B /* TranscriptAssembler.swift in Sources */,
-				A1000000000000000000000C /* WAVWriter.swift in Sources */,
-				A1000000000000000000000D /* AudioFileLoader.swift in Sources */,
-				A1000000000000000000000E /* ModelInstaller.swift in Sources */,
-				A1000000000000000000000F /* Recorder.swift in Sources */,
-				A10000000000000000000010 /* TranscriptionEngine.swift in Sources */,
-				A10000000000000000000011 /* AudioSessionController.swift in Sources */,
-				A10000000000000000000012 /* DebugLaunch.swift in Sources */,
-				A10000000000000000000013 /* DictationController.swift in Sources */,
-				A10000000000000000000014 /* AppShortcuts.swift in Sources */,
-				A10000000000000000000015 /* RecordingIntents.swift in Sources */,
-				A10000000000000000000016 /* ActivityManager.swift in Sources */,
-				A10000000000000000000017 /* LocalDictateApp.swift in Sources */,
-				A10000000000000000000018 /* PromptStore.swift in Sources */,
-				A10000000000000000000019 /* PromptsView.swift in Sources */,
-				A1000000000000000000001A /* ModelStore.swift in Sources */,
-				A1000000000000000000001B /* ContentView.swift in Sources */,
-				A1000000000000000000001C /* RecordingActions.swift in Sources */,
-				A1000000000000000000001D /* RecordingDetailView.swift in Sources */,
-				A1000000000000000000001E /* DictationActivityAttributes.swift in Sources */,
-				A1000000000000000000001F /* LiveActivityIntents.swift in Sources */,
+				A1000000000000000000000C /* TranscriptStyle.swift in Sources */,
+				A1000000000000000000000D /* WAVWriter.swift in Sources */,
+				A1000000000000000000000E /* AudioFileLoader.swift in Sources */,
+				A1000000000000000000000F /* ModelInstaller.swift in Sources */,
+				A10000000000000000000010 /* Recorder.swift in Sources */,
+				A10000000000000000000011 /* TranscriptionEngine.swift in Sources */,
+				A10000000000000000000012 /* AudioSessionController.swift in Sources */,
+				A10000000000000000000013 /* DebugLaunch.swift in Sources */,
+				A10000000000000000000014 /* DictationController.swift in Sources */,
+				A10000000000000000000015 /* AppShortcuts.swift in Sources */,
+				A10000000000000000000016 /* RecordingIntents.swift in Sources */,
+				A10000000000000000000017 /* ActivityManager.swift in Sources */,
+				A10000000000000000000018 /* LocalDictateApp.swift in Sources */,
+				A10000000000000000000019 /* PromptStore.swift in Sources */,
+				A1000000000000000000001A /* PromptsView.swift in Sources */,
+				A1000000000000000000001B /* ModelStore.swift in Sources */,
+				A1000000000000000000001C /* ContentView.swift in Sources */,
+				A1000000000000000000001D /* RecordingActions.swift in Sources */,
+				A1000000000000000000001E /* RecordingDetailView.swift in Sources */,
+				A1000000000000000000001F /* SettingsView.swift in Sources */,
+				A10000000000000000000020 /* DictationActivityAttributes.swift in Sources */,
+				A10000000000000000000021 /* LiveActivityIntents.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -426,10 +434,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A10000000000000000000020 /* DictationActivityAttributes.swift in Sources */,
-				A10000000000000000000021 /* LiveActivityIntents.swift in Sources */,
-				A10000000000000000000022 /* DictationLiveActivity.swift in Sources */,
-				A10000000000000000000023 /* LocalDictateActivityBundle.swift in Sources */,
+				A10000000000000000000022 /* DictationActivityAttributes.swift in Sources */,
+				A10000000000000000000023 /* LiveActivityIntents.swift in Sources */,
+				A10000000000000000000024 /* DictationLiveActivity.swift in Sources */,
+				A10000000000000000000025 /* LocalDictateActivityBundle.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

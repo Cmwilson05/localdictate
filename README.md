@@ -7,6 +7,7 @@ Dictation that stays on your device. An iPhone app and a Mac menu bar app that t
 - **iPhone:** start from the app, or from the Action Button through a shortcut, and stop from the app, the Live Activity on the Lock Screen, or the same shortcut. Speech is transcribed in pieces while you talk, so the text is ready soon after you stop. Copy or share it from the app.
 - **Mac:** hold Control-Space to talk and let go to paste the text at your cursor, or tap once to keep recording and tap again to finish.
 - **Prompts:** Copy with (and Share with, on the iPhone) puts a prompt before the transcript, such as "This is a raw meeting transcript. I would like a summary with action items here in chat." The transcript reaches a chat app already asking for what you want.
+- **Clean or verbatim:** clean, the default, leaves out fillers like "um" and repeated words. Verbatim writes everything as spoken.
 
 English only.
 
