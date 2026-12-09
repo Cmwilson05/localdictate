@@ -69,7 +69,7 @@ final class DictationStateTests: XCTestCase {
     func testStartFailedReturnsToIdle() {
         let (s, fx) = step(.starting, .startFailed("no mic"))
         XCTAssertEqual(s, .idle)
-        XCTAssertEqual(fx, [.endLiveActivity, .markIncompleteIfAnyFile, .surfaceError("no mic")])
+        XCTAssertEqual(fx, [.endLiveActivity, .markIncompleteIfAnyFile, .deactivateSession, .surfaceError("no mic")])
     }
 
     func testDeferredKeepsFinishingAndTerminationRecovery() {

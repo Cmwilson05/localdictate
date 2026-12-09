@@ -43,6 +43,10 @@ final class Recorder: @unchecked Sendable {
     private var cutter = PieceCutter()
     private var lastSync = Date()
     private var lastProgress = Date()
+    private var rebuildScheduled = false
+    private var retryArmed = false   // cleared by finish(), so a stop wins over a pending retry
+    /// Capture stopped and could not restart (after a route change). Main queue.
+    var onCaptureLost: ((String) -> Void)?
 
     init() {
         observeConfigurationChanges()
@@ -115,6 +119,7 @@ final class Recorder: @unchecked Sendable {
 
     /// Stops capturing and flushes the cutter. Returns the final pieces.
     func finish() -> [Piece] {
+        retryArmed = false
         pauseCapture()
         return io.sync { self.cutter.flush() }
     }
@@ -122,15 +127,38 @@ final class Recorder: @unchecked Sendable {
     /// The input changed (headset connected or removed): close the segment, rebuild the tap and
     /// open a new segment. Debounced because a route change and an engine configuration change
     /// usually arrive together.
-    func rebuild() {
-        guard capturing else { return }
-        if Date().timeIntervalSince(lastRebuild) < 0.5 { return }
+    /// Called on the main queue for a route change or an engine configuration change.
+    /// A second call inside 0.5 s is not dropped: it runs once at the end of the window, so a
+    /// configuration change that follows a route change still gets the settled format.
+    func rebuild(attempt: Int = 0) {
+        guard capturing || (attempt > 0 && retryArmed) else { return }
+        retryArmed = false
+        let wait = 0.5 - Date().timeIntervalSince(lastRebuild)
+        if attempt == 0 && wait > 0 {
+            guard !rebuildScheduled else { return }
+            rebuildScheduled = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
+                guard let self else { return }
+                self.rebuildScheduled = false
+                self.rebuild()
+            }
+            return
+        }
         lastRebuild = Date()
         pauseCapture()
         do {
             try startCapture()
         } catch {
-            onError.map { cb in DispatchQueue.main.async { cb("Could not continue on the new input: \(error.localizedDescription)") } }
+            // During a Bluetooth switch the new input can briefly report 0 Hz: try once more.
+            if attempt == 0 {
+                retryArmed = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.rebuild(attempt: 1) }
+                return
+            }
+            // Still no input: say so, so the controller pauses instead of showing a recording
+            // that is capturing nothing.
+            let msg = "Could not continue on the new input: \(error.localizedDescription)"
+            DispatchQueue.main.async { [weak self] in self?.onCaptureLost?(msg) }
         }
     }
 

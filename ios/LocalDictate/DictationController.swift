@@ -255,6 +255,7 @@ final class DictationController: ObservableObject {
             } else {
                 // The engine failed to start after .started: unwind the same way.
                 state = .idle
+                session.deactivate()   // or a Bluetooth headset stays in call-quality audio
                 activity.end(finalState: finalActivityState())
                 if let id = machineID { mutate(id) { $0.status = .incomplete } }
                 message = error.localizedDescription
@@ -368,6 +369,14 @@ final class DictationController: ObservableObject {
                         rec.segments[i].closed = true
                     }
                 }
+            }
+        }
+        recorder.onCaptureLost = { [weak self] msg in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                if let id = self.machineID { self.mutate(id) { $0.errors.append(msg) } }
+                // Paused shows on the Live Activity with Resume, instead of a clock over silence.
+                _ = try? self.send(.interrupted(reason: "the microphone changed; tap Resume"))
             }
         }
         recorder.onError = { [weak self] msg in
@@ -513,7 +522,8 @@ final class DictationController: ObservableObject {
             return
         }
         handoffNotice = nil
-        let text = currentText(for: id).text
+        // With the status line, so a note from a recording with a failed piece says so.
+        let text = composedTranscript(for: id)
         mutate(id) { $0.handoffPending = false }
         guard !text.isEmpty else {
             message = "No speech found, so no note was made."

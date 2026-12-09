@@ -63,7 +63,7 @@ public enum DictationMachine {
         case (.starting, .started):
             return (.recording, [.openSegmentAndStartEngine])
         case (.starting, .startFailed(let err)):
-            return (.idle, [.endLiveActivity, .markIncompleteIfAnyFile, .surfaceError(err)])
+            return (.idle, [.endLiveActivity, .markIncompleteIfAnyFile, .deactivateSession, .surfaceError(err)])
         case (.starting, .interrupted(let reason)):
             return (.paused(reason: reason), [.updateLiveActivity])
         case (.starting, .stop(let source)):

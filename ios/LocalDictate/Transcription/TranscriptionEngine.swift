@@ -59,6 +59,8 @@ actor TranscriptionEngine {
         self.sink = sink
         self.sampleLoader = sampleLoader
         self.isBackground = isBackground
+        // Work queued before configuration waited; run it now.
+        if !queue.isEmpty { Task { await self.pump() } }
     }
 
     var isIdle: Bool { queue.isEmpty && !pumping }
@@ -111,18 +113,19 @@ actor TranscriptionEngine {
     }
 
     private func pump() async {
-        guard !pumping else { return }
+        // Bootstrap configures the engine in a separate task: until it has, queued pieces wait
+        // instead of failing with "audio missing" and dropping events.
+        guard !pumping, sink != nil, sampleLoader != nil else { return }
         pumping = true
-        while !queue.isEmpty {
-            if deferUntilForeground || modelMissing {
-                await markAllPending()
-                break
-            }
+        while !queue.isEmpty && !(deferUntilForeground || modelMissing) {
             let job = queue.removeFirst()
             await process(job)
         }
         pumping = false
-        if queue.isEmpty && !(deferUntilForeground || modelMissing) {
+        // Checked after the loop, so a deferral set by the last piece still reports .deferred.
+        if deferUntilForeground || modelMissing {
+            await markAllPending()
+        } else if queue.isEmpty {
             await sink?(.queueEmpty)
         }
     }
@@ -226,8 +229,21 @@ actor TranscriptionEngine {
 
     // MARK: background time
 
+    /// With an expiration handler: without one, iOS kills the app when background time runs out.
+    /// On expiry the task is ended at once and further work waits for the foreground.
     private func beginBackgroundTask(_ name: String) async -> UIBackgroundTaskIdentifier {
-        await MainActor.run { UIApplication.shared.beginBackgroundTask(withName: name) }
+        await MainActor.run {
+            let box = BackgroundTaskBox()
+            box.id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
+                if box.id != .invalid { UIApplication.shared.endBackgroundTask(box.id); box.id = .invalid }
+                Task { await self?.backgroundTimeExpired() }
+            }
+            return box.id
+        }
+    }
+
+    private func backgroundTimeExpired() {
+        deferUntilForeground = true
     }
 
     private func endBackgroundTask(_ id: UIBackgroundTaskIdentifier) async {
@@ -264,4 +280,9 @@ enum AudioFileLoader {
         }
         return result
     }
+}
+
+@MainActor
+private final class BackgroundTaskBox {
+    var id: UIBackgroundTaskIdentifier = .invalid
 }

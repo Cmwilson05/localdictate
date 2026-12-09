@@ -103,7 +103,10 @@ public struct RecordingStore {
             let hi = min(range.upperBound, segRange.upperBound)
             guard lo < hi else { continue }
             let floats = try WAVWriter.readFloats(url: folder.appendingPathComponent(seg.file))
-            out.append(contentsOf: floats[(lo - seg.startSample)..<(hi - seg.startSample)])
+            // The file can be shorter than sampleCount after a cut-off write: clamp, never trap.
+            let a = min(max(lo - seg.startSample, 0), floats.count)
+            let b = min(max(hi - seg.startSample, a), floats.count)
+            out.append(contentsOf: floats[a..<b])
         }
         return out
     }
