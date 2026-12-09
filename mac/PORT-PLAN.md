@@ -563,6 +563,8 @@ Stop on any failed check. Commit after each step.
   - A failed recording shows "Audio kept until ..." and Retry. After an hour it shows "Audio deleted", with no Retry.
 - **U9.** Is the Mac's memory use with the model loaded acceptable (Activity Monitor)? This is Q1.
 
+**Results, 12-09:** U0 to U6 and U8 passed, U9 settled by D7 (60-72 MB in Activity Monitor). Esc now stops and pastes, Shift-Esc discards; both passed. U7 (Start at Login) is not checked yet. The old scripts' recordings lost their audio (C8, 40 WAVs, 42 MB); C1 to C7 wait for the user's go.
+
 ## 8. Not part of this build
 
 - No push.
@@ -608,6 +610,7 @@ find "$R" -name '*.wav' | wc -l; find "$R" -name '*.txt' | wc -l; du -ch "$R"/*.
 - **Q1. Resolved 12-09:** unload after 10 minutes idle (D7). "No speech found" keeping its audio 1 hour, like a failure, is confirmed. The user approved the build.
 - **Q2. Resolved 12-09:** "No speech found" keeps its audio 1 hour, like a failure (D10).
 - **Q3. Resolved 12-09:** the first launch of the new iPhone build deletes the audio of every existing finished recording; the user approved the plan with this flagged.
+- **Known, minor:** `inputs` in `recording.json` is always empty on the Mac; nothing records input changes there.
 - **Risks:**
   - SwiftPM may still fetch the Nemo artifact despite `traits: []` (D4 covers it).
   - A fresh AVAudioEngine per start may clip the first syllable on the Mac (U2).
