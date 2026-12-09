@@ -1,0 +1,51 @@
+# LocalDictate
+
+A macOS menu bar app for local dictation. It records and transcribes in-process with Cohere Transcribe 2.0 Nano (q8, English, clean mode) through FluidAudio, the same engine as the iPhone app. No Python, no server, no ffmpeg. Audio never leaves the Mac.
+
+## Build and install
+
+The engine lives in the iPhone repo's `Core/` package, so `~/Developer/LocalDictateiOS` must sit beside this repo.
+
+    ./build.sh            # builds build/LocalDictate.app, signed with the Apple Development identity
+    ./build.sh --install  # also replaces /Applications/LocalDictate.app (quits the running copy first, waits up to 30 s)
+
+A Swift package, so it also opens in Xcode (File > Open the folder). The stable signature keeps the Microphone and Accessibility grants across rebuilds.
+
+## Use
+
+- Control-Space: hold to talk and release to transcribe. A tap under 0.3 s latches recording on; tap again to transcribe. While latched, Esc stops and pastes like a second tap; Shift-Esc cancels and deletes the recording.
+- The text pastes at the cursor with Cmd-V (needs Accessibility) and stays on the clipboard. Pastes run in order, one at a time.
+- While the model is downloading, verifying or missing, the hotkey refuses to record. While it loads, recording works and the pieces wait for the load.
+- The model unloads after 10 minutes idle and reloads on the next dictation.
+
+## Model
+
+`~/Library/Application Support/LocalDictate/Models/cohere-2.0-nano-q8-98f452ae/`, about 530 MB, excluded from Time Machine. It downloads by itself at first launch (progress in the menu), checked against the pinned manifest in `Core`. The iPhone app uses the same manifest.
+
+## Recordings and retention
+
+`~/Library/Application Support/LocalDictate/Recordings/<yyyy-MM-dd HHmmss>/` holds `recording.json`, `segment-NNN.wav`, `transcript.txt` and `transcript-retry.txt`. The audio is deleted right after a transcript with text is written, or after a successful Retry. A failed recording or "no speech found" keeps its audio for 1 hour, then it is deleted (checked at launch and every 5 minutes). The manifest and transcripts stay. The rule is `AudioRetention` in `Core`, the same on the iPhone.
+
+## The menu
+
+- **Recording m:ss** counts up while the menu is open during a recording; the menu bar icon is unchanged.
+- **Copy Last Transcript** copies the newest transcript with text. **Copy Last with** copies it with a prompt in front, then a blank line.
+- **Recent** lists the last 10 recordings with their time and length. A transcript opens Copy, Copy with, Show in Finder and Delete. A failed or no-speech item opens Retry (while its audio is kept), Show in Finder and Delete. An item still recording or transcribing can't be opened. Retry transcribes the whole recording again and copies the text (no paste). Delete has no confirm.
+- **Clear All Recordings...** deletes every recording that isn't recording or transcribing, after one confirm. The app isn't meant to keep anything.
+- **Edit Prompts...** opens `~/Library/Application Support/LocalDictate/Prompts.txt` in TextEdit, writing it the first time with "Meeting summary". Each prompt is a line `# Name` with its text under it, up to the next `# ` line; anything above the first prompt is ignored. The menu reads the file each time it opens. Until the file exists the menu uses the built-in "Meeting summary". These prompts are separate from the iPhone's.
+- Back-to-back pastes: a paste within 60 s of the last, in the same app, starts with a space.
+
+## Logs
+
+`~/Library/Logs/LocalDictate.log`
+
+## Test modes
+
+A first argument starting with `--` runs with no UI, no hotkey and no microphone:
+
+    LocalDictate --download-model
+    LocalDictate --transcribe-file <audio> --store <dir>   # exit 0 text, 2 no speech, 1 failed
+    LocalDictate --sweep --store <dir>
+    LocalDictate --retry <id> --store <dir>
+
+`DICTATE_TEST_FAIL_PIECES=1` and `DICTATE_TEST_NOW_OFFSET=<seconds>` apply in these modes only. `DICTATE_NO_HOTKEY=1` starts the app without the hotkey.
