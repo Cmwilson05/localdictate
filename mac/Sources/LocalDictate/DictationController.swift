@@ -1,3 +1,4 @@
+import Carbon
 import AppKit
 import AVFoundation
 import DictateCore
@@ -117,6 +118,10 @@ final class DictationController {
     private func handle(id: UInt32, pressed: Bool, time: TimeInterval) {
         if shuttingDown { return }
         if id == Config.escID {
+            if pressed && state == .latched { stop() }
+            return
+        }
+        if id == Config.shiftEscID {
             if pressed && isRecording { cancel() }
             return
         }
@@ -160,6 +165,7 @@ final class DictationController {
 
     private func latch() {
         if hotkey.register(id: Config.escID, keyCode: Config.escCode, mods: 0) { escRegistered = true }
+        _ = hotkey.register(id: Config.shiftEscID, keyCode: Config.escCode, mods: UInt32(shiftKey))
         Log.write("latched")
         state = .latched
     }
@@ -169,6 +175,7 @@ final class DictationController {
             hotkey.unregister(id: Config.escID)
             escRegistered = false
         }
+        hotkey.unregister(id: Config.shiftEscID)
     }
 
     // MARK: recording

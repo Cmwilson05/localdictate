@@ -28,11 +28,13 @@ enum Config {
 
     static func now() -> Date { Date().addingTimeInterval(testNowOffset) }
 
-    // Control-Space; Esc is registered only while a recording is latched.
+    // Control-Space. While a recording is latched: Esc stops and pastes, Shift-Esc cancels and
+    // discards (user decision 12-09; cancel stays for a recording that shouldn't be kept).
     static let hotkeyCode = UInt32(kVK_Space)
     static let hotkeyMods = UInt32(controlKey)
     static let escCode = UInt32(kVK_Escape)
     static let hotkeyID: UInt32 = 1
     static let escID: UInt32 = 2
+    static let shiftEscID: UInt32 = 3
     static let signature: OSType = "LDct".utf8.reduce(0) { ($0 << 8) + OSType($1) }
 }

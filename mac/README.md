@@ -13,7 +13,7 @@ A Swift package, so it also opens in Xcode (File > Open the folder). The stable 
 
 ## Use
 
-- Control-Space: hold to talk and release to transcribe. A tap under 0.3 s latches recording on; tap again to transcribe. Esc while latched cancels and deletes the recording.
+- Control-Space: hold to talk and release to transcribe. A tap under 0.3 s latches recording on; tap again to transcribe. While latched, Esc stops and pastes like a second tap; Shift-Esc cancels and deletes the recording.
 - The text pastes at the cursor with Cmd-V (needs Accessibility) and stays on the clipboard. Pastes run in order, one at a time.
 - While the model is downloading, verifying or missing, the hotkey refuses to record. While it loads, recording works and the pieces wait for the load.
 - The model unloads after 10 minutes idle and reloads on the next dictation.
