@@ -152,6 +152,10 @@ final class DictationController {
             default:
                 t0 = time
                 beginRecording()
+                // The first mic start after a launch blocks for about 0.3 s, and a release that comes
+                // in meanwhile is stamped when it's handled, so a quick tap read as a 0.31-0.41 s hold
+                // and was stopped instead of latched (12-09). Time the press from when the mic is ready.
+                t0 = max(time, ProcessInfo.processInfo.systemUptime)
             }
         case .latched:
             ignoreNextUp = true
@@ -164,40 +168,7 @@ final class DictationController {
     private func keyUp(_ time: TimeInterval) {
         if ignoreNextUp { ignoreNextUp = false; return }
         guard state == .held else { return }
-        // macOS can send a false release while the keys are still down: seen on the first mic
-        // start after launch, 0.41 s into a 3 s hold (12-09). If Control is still physically down,
-        // wait for the real release instead of ending the recording.
-        if Self.hotkeyPhysicallyDown() {
-            Log.write("key up ignored: keys still physically down (app view of Control: \(NSEvent.modifierFlags.contains(.control) ? "down" : "up"))")
-            waitForControlRelease()
-            return
-        }
         if time - t0 < Config.tapThreshold { latch() } else { stop() }
-    }
-
-    /// The hardware state of Control and Space, read below the window server. A false release also
-    /// resets the app-level modifier flags (seen 12-09: NSEvent said Control was up mid-hold), so
-    /// those can't be trusted here.
-    private static func hotkeyPhysicallyDown() -> Bool {
-        let control = CGEventSource.keyState(.hidSystemState, key: CGKeyCode(kVK_Control))
-            || CGEventSource.keyState(.hidSystemState, key: CGKeyCode(kVK_RightControl))
-        let space = CGEventSource.keyState(.hidSystemState, key: CGKeyCode(kVK_Space))
-        return control || space
-    }
-
-    /// Polls until the keys are released, then ends the hold as a normal release would. Carbon sends
-    /// no second release event after a false one, so polling is the only signal left.
-    private func waitForControlRelease() {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
-            guard let self, self.state == .held else { return }
-            if Self.hotkeyPhysicallyDown() {
-                self.waitForControlRelease()
-                return
-            }
-            let held = ProcessInfo.processInfo.systemUptime - self.t0
-            Log.write(String(format: "keys released after %.2fs", held))
-            if held < Config.tapThreshold { self.latch() } else { self.stop() }
-        }
     }
 
     private func latch() {
