@@ -1,5 +1,6 @@
 import AppKit
 import AVFoundation
+import DictateCore
 import ServiceManagement
 
 @MainActor
@@ -13,6 +14,10 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     private let quit: () -> Void
     private var statusItem: NSMenuItem?
     private var menuTimer: Timer?
+    /// Read from Prompts.txt each time the menu opens, so edits show without a restart.
+    private var prompts: [Prompt] = []
+
+    static let promptsFile = Config.appSupport.appendingPathComponent("Prompts.txt")
 
     init(controller: DictationController, models: ModelManager, library: RecordingLibrary, paste: PasteQueue,
          quit: @escaping () -> Void) {
@@ -102,8 +107,15 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         }
         menu.addItem(.separator())
 
+        prompts = Self.loadPrompts()
         let last = action("Copy Last Transcript", #selector(copyLast))
         last.isEnabled = library.latestText() != nil
+        if !prompts.isEmpty {
+            let with = NSMenuItem(title: "Copy Last with", action: nil, keyEquivalent: "")
+            with.submenu = promptMenu(for: nil)
+            with.isEnabled = last.isEnabled
+            menu.addItem(with)
+        }
 
         switch models.state {
         case .notDownloaded: action("Download Model (about 530 MB)", #selector(downloadModel))
@@ -119,6 +131,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         let clear = action("Clear All Recordings...", #selector(clearAll))
         clear.isEnabled = library.deletableCount > 0
         action("Open Recordings Folder", #selector(openRecordings))
+        action("Edit Prompts...", #selector(editPrompts))
         menu.addItem(.separator())
 
         let login = action("Start at Login", #selector(toggleLogin))
@@ -184,11 +197,39 @@ final class StatusMenu: NSObject, NSMenuDelegate {
                 a.target = self
                 a.representedObject = r.id
                 options.addItem(a)
+                if label == "Copy" && !prompts.isEmpty {
+                    let with = NSMenuItem(title: "Copy with", action: nil, keyEquivalent: "")
+                    with.submenu = promptMenu(for: r.id)
+                    options.addItem(with)
+                }
             }
             i.submenu = options
             sub.addItem(i)
         }
         return sub
+    }
+
+    /// What a Copy with item carries: the recording (nil for the newest) and the prompt.
+    private struct PromptPick {
+        let id: String?
+        let prompt: Prompt
+    }
+
+    private func promptMenu(for id: String?) -> NSMenu {
+        let sub = NSMenu()
+        for p in prompts {
+            let i = NSMenuItem(title: p.name, action: #selector(copyWithPrompt(_:)), keyEquivalent: "")
+            i.target = self
+            i.representedObject = PromptPick(id: id, prompt: p)
+            sub.addItem(i)
+        }
+        return sub
+    }
+
+    /// Prompts.txt if it exists, else the built-in defaults until Edit Prompts first writes the file.
+    static func loadPrompts() -> [Prompt] {
+        guard let s = try? String(contentsOf: promptsFile, encoding: .utf8) else { return Prompt.defaults }
+        return PromptFile.parse(s)
     }
 
     @discardableResult
@@ -215,6 +256,46 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     @objc private func copyLast() {
         guard let text = library.latestText() else { return }
         paste.copy(text)
+    }
+
+    @objc private func copyWithPrompt(_ sender: NSMenuItem) {
+        guard let pick = sender.representedObject as? PromptPick else { return }
+        let text: String?
+        if let id = pick.id {
+            text = library.recording(id).map { library.currentText(for: $0) }
+        } else {
+            text = library.latestText()
+        }
+        guard let text, !text.isEmpty else { return }
+        paste.copy(pick.prompt.applied(to: text))
+    }
+
+    private static let promptsHeader = """
+        Prompts for Copy with. Each prompt starts with a line that begins "# " followed by its name.
+        The lines under it, up to the next such line, are the text put before the transcript,
+        with a blank line between. These lines, above the first prompt, are ignored.
+        Changes show the next time you open the menu.
+
+
+        """
+
+    /// Opens Prompts.txt in TextEdit, writing it from the defaults the first time.
+    @objc private func editPrompts() {
+        let url = Self.promptsFile
+        if !FileManager.default.fileExists(atPath: url.path) {
+            do {
+                try FileManager.default.createDirectory(at: Config.appSupport, withIntermediateDirectories: true)
+                try (Self.promptsHeader + PromptFile.render(Prompt.defaults)).write(to: url, atomically: true, encoding: .utf8)
+            } catch {
+                controller.setError("Couldn't write Prompts.txt: \(error.localizedDescription)")
+                return
+            }
+        }
+        if let textEdit = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.TextEdit") {
+            NSWorkspace.shared.open([url], withApplicationAt: textEdit, configuration: NSWorkspace.OpenConfiguration())
+        } else {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     @objc private func showRecentInFinder(_ sender: NSMenuItem) {
