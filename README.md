@@ -14,8 +14,9 @@ English only.
 
 - Speech becomes text on the device. The only time either app uses the network is the one-time model download (about 530 MB) from Hugging Face, which sees that request like any download.
 - No account, no analytics, no tracking.
-- Audio is deleted as soon as its transcript is written. A recording that fails keeps its audio for one hour so you can retry it, then that is deleted too.
-- Transcripts stay until you delete them, one at a time or all at once with Clear All. The apps aren't meant to keep anything.
+- Audio is deleted as soon as its transcript is written. A recording that fails or finds no speech keeps its audio for one hour so you can retry it, then that is deleted too.
+- Transcripts stay until you delete them, one at a time or all at once with Clear All.
+- Transcripts are part of your iPhone's backup (iCloud Backup, if it's on) and your Mac's Time Machine backup, like any app's files.
 
 ## Recording other people
 
