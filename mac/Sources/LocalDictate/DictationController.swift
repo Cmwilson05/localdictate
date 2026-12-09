@@ -192,8 +192,10 @@ final class DictationController {
         }
         recorder.begin(folder: folder)
         captureID = id
+        let startBegan = Date()
         do {
             try recorder.startCapture()
+            Log.write(String(format: "mic started in %.2fs", Date().timeIntervalSince(startBegan)))
         } catch {
             captureID = nil
             library.remove(id)
@@ -216,7 +218,9 @@ final class DictationController {
     private func finishCapture(paste wantsPaste: Bool) {
         guard let id = captureID else { return }
         unregisterEsc()
+        let firstAudio = recorder.firstAudioAfter()
         let pieces = recorder.finish()
+        Log.write(firstAudio.map { String(format: "first audio %.2fs after start", $0) } ?? "no audio arrived before stop")
         play("Pop")
         if wantsPaste { awaitingPaste.insert(id) }
         library.liveID = nil
