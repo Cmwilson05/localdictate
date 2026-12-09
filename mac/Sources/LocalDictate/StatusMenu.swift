@@ -173,7 +173,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             switch r.kind {
             case .text(let t):
                 title += String(t.replacingOccurrences(of: "\n", with: " ").prefix(50))
-                actions = [("Copy", #selector(copyRecent(_:))), ("Save to Note", #selector(saveRecentToNote(_:)))]
+                actions = [("Copy", #selector(copyRecent(_:)))]
             case .transcribing:
                 title += "(transcribing)"
             case .failed(let hasAudio):
@@ -324,18 +324,6 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     @objc private func copyRecent(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? String, let rec = library.recording(id) else { return }
         paste.copy(library.currentText(for: rec))
-    }
-
-    /// Runs the "LocalDictate to Note" shortcut (synced from the iPhone) with the transcript on the
-    /// clipboard, the same handoff the iPhone app uses; it saves to Notes' "transcriptions" folder.
-    @objc private func saveRecentToNote(_ sender: NSMenuItem) {
-        guard let id = sender.representedObject as? String, let rec = library.recording(id) else { return }
-        paste.copy(library.currentText(for: rec))
-        let url = URL(string: "shortcuts://run-shortcut?name=LocalDictate%20to%20Note&input=clipboard")!
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-            Log.write("save to note: \(id)")
-            NSWorkspace.shared.open(url)
-        }
     }
 
     @objc private func retryRecent(_ sender: NSMenuItem) {
