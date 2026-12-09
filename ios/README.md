@@ -30,8 +30,9 @@ App Intents: Start Dictation, Stop Dictation (returns text), Is Dictating, Get L
 | Path | Job |
 | --- | --- |
 | `Core/` | Local Swift package `DictateCore`: WAV writer and repair, piece cutter, silence search, transcript assembly, recording store and launch recovery, the state machine, the pinned model manifest, and the exact status strings. Tested with `swift test`; the app compiles the same files by path. |
-| `LocalDictate/Audio/` | The audio session (category, interruptions, route changes) and the recorder (AVAudioEngine to 16 kHz mono segment files). |
-| `LocalDictate/Transcription/` | The model download and verification, and the engine that works through pieces while recording. |
+| `Core/Sources/DictateEngine` | The recorder (AVAudioEngine to 16 kHz mono segment files), the transcription engine, the audio file loader and the model installer. Shared with the Mac app (`~/Developer/LocalDictate`); the app compiles these files by path too. |
+| `LocalDictate/Audio/` | The audio session (category, interruptions, route changes). |
+| `LocalDictate/Transcription/` | The model state shown in the UI. The download itself is `ModelInstaller` in `Core`. |
 | `LocalDictate/DictationController.swift` | The one owner of state: recorder, engine, store, Live Activity. Intents and views go through it. |
 | `LocalDictate/Intents/` | The App Intents and the App Shortcuts. |
 | `LocalDictate/Handoff/` | Clipboard plus the `shortcuts://` URL for the note. |
@@ -41,7 +42,7 @@ App Intents: Start Dictation, Stop Dictation (returns text), Is Dictating, Get L
 
 ## Where files live
 
-- Recordings: `Documents/Recordings/<yyyy-MM-dd HHmmss>/`, visible in Files under On My iPhone > LocalDictate. Each folder holds `segment-NNN.wav`, `recording.json`, `transcript.txt`, and `transcript-retry.txt` after a Retry. The app never deletes a recording; delete in Files.
+- Recordings: `Documents/Recordings/<yyyy-MM-dd HHmmss>/`, visible in Files under On My iPhone > LocalDictate. Each folder holds `segment-NNN.wav`, `recording.json`, `transcript.txt`, and `transcript-retry.txt` after a Retry. The audio is deleted by the app: right after a transcript with text is written, or after a successful Retry. A failed recording or "no speech found" keeps its audio for 1 hour after it finished, so Retry can run, then the audio is deleted. `recording.json` and the transcripts stay until you delete the recording. The rule is `AudioRetention` in `Core`, shared with the Mac app.
 - Model: `Application Support/Models/cohere-2.0-nano-q8-98f452ae/`, excluded from backup.
 
 ## Notes

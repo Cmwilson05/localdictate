@@ -39,7 +39,7 @@ Status: **draft for the user's review. Build NOT approved.** Nothing in this pla
 | D14 | Background inference fallback: if a piece's prediction throws while the app is in the background, mark that piece `pending` and stop trying until `UIApplication.didBecomeActiveNotification`, then drain the queue in the foreground. Audio is always on disk first. `StopDictation` and `GetLatestTranscript` return what is done plus a status line (section 4.5). | User decision E. Whether the Neural Engine runs in the background is unverified. |
 | D15 | Deployment target iOS 26.0, `SWIFT_VERSION = 5.0`, iPhone only (`TARGETED_DEVICE_FAMILY = 1`), `CODE_SIGN_STYLE = Automatic`, `DEVELOPMENT_TEAM = 25M98A7K39`. Interruptions use the classic `AVAudioSession.interruptionNotification`, plus a reactivation attempt whenever the app becomes active, because an end event is not guaranteed. | The intent modes need iOS 26. The iOS 27 life-cycle notifications would force iOS 27, and the classic API covers both versions. |
 | D16 | No App Group, no `BGContinuedProcessingTask`, no keyboard extension, no paste, no Notes writing, no live partial text, no language detection, no word timings, no settings screen. | Over-built for one user. The Live Activity intents run in the app process, so no App Group is needed. |
-| D17 | Recordings are never deleted by the app. There is no delete button in v1; the user deletes in the Files app. | The same guarantee as on the Mac: every recording is kept. |
+| D17 | Recordings are never deleted by the app. There is no delete button in v1; the user deletes in the Files app. | The same guarantee as on the Mac: every recording is kept. Superseded 12-09: audio retention per ~/Developer/LocalDictate/PORT-PLAN.md D10. |
 
 ## 2. File layout
 
