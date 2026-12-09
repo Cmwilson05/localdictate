@@ -42,7 +42,7 @@ public enum DictationEffect: Equatable, Sendable {
     case closeSegment
     case updateLiveActivity
     case tryResume
-    case stopEngineCloseSegmentFlush(setHandoffPending: Bool)
+    case stopEngineCloseSegmentFlush(fromLiveActivity: Bool)
     case deactivateSession
     case finalizeTranscript
     case logResumeFailure
@@ -68,7 +68,7 @@ public enum DictationMachine {
             return (.paused(reason: reason), [.updateLiveActivity])
         case (.starting, .stop(let source)):
             // Not in the plan's table. Stopping a start that has not finished must not be lost.
-            return (.stopping, [.stopEngineCloseSegmentFlush(setHandoffPending: source == .liveActivity)])
+            return (.stopping, [.stopEngineCloseSegmentFlush(fromLiveActivity: source == .liveActivity)])
 
         // recording / paused
         case (.recording, .interrupted(let reason)):
@@ -82,7 +82,7 @@ public enum DictationMachine {
         case (.paused, .resumeFailed):
             return (state, [.logResumeFailure])
         case (.recording, .stop(let source)), (.paused, .stop(let source)):
-            return (.stopping, [.stopEngineCloseSegmentFlush(setHandoffPending: source == .liveActivity)])
+            return (.stopping, [.stopEngineCloseSegmentFlush(fromLiveActivity: source == .liveActivity)])
         case (.recording, .pieceFinished), (.paused, .pieceFinished):
             return (state, [.updateLiveActivity])
 

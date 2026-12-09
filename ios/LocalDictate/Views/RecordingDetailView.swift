@@ -70,9 +70,6 @@ struct RecordingDetailView: View {
                     .disabled(text.isEmpty)
                 }
                 Spacer()
-                Button { Task { await controller.saveToNote(id) } } label: { Label("Save to Note", systemImage: "note.text.badge.plus") }
-                    .disabled(text.isEmpty)
-                Spacer()
                 if controller.retryingID == id {
                     ProgressView()
                 } else if controller.hasAudio(id) {

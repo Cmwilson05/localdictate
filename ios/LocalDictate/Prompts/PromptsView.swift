@@ -22,7 +22,7 @@ struct PromptsView: View {
                     .onDelete { store.prompts.remove(atOffsets: $0) }
                     .onMove { store.prompts.move(fromOffsets: $0, toOffset: $1) }
                 } footer: {
-                    Text("Copy with and Share with put the prompt, a blank line, then the transcript. A prompt needs a name and some text to show in the menus. Save to Note always saves the transcript alone.")
+                    Text("Copy with and Share with put the prompt, a blank line, then the transcript. A prompt needs a name and some text to show in the menus.")
                 }
                 Section {
                     Button {

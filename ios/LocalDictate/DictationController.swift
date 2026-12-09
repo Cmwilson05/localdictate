@@ -40,7 +40,6 @@ final class DictationController: ObservableObject {
     @Published private(set) var pausedAt: Double = 0
     @Published private(set) var rows: [RecordingRow] = []
     @Published var message: String?
-    @Published var handoffNotice: String?
     @Published private(set) var retryingID: String?
     @Published private(set) var liveStartedAt: Date?
 
@@ -230,13 +229,12 @@ final class DictationController: ObservableObject {
                 }
                 try send(.resumeFailed)
             }
-        case .stopEngineCloseSegmentFlush(let handoff):
+        case .stopEngineCloseSegmentFlush(let fromLiveActivity):
             flushedPieces = recorder.finish()
             if let id = machineID {
                 mutate(id) { rec in
                     rec.status = .finishing
-                    rec.endedBy = handoff ? .liveActivity : .stop
-                    if handoff { rec.handoffPending = true }
+                    rec.endedBy = fromLiveActivity ? .liveActivity : .stop
                 }
             }
             liveStartedAt = nil
@@ -532,7 +530,6 @@ final class DictationController: ObservableObject {
             mutate(id) { $0.errors.append("Writing the transcript failed: \(error.localizedDescription)") }
         }
         refreshRows()
-        if UIApplication.shared.applicationState == .active { Task { await checkHandoff() } }
         if state == .idle || state == .done || state == .finishing { Task { await engine.setActive(false) } }
     }
 
@@ -555,7 +552,7 @@ final class DictationController: ObservableObject {
         refreshRows()
     }
 
-    // MARK: foreground and handoff
+    // MARK: foreground
 
     func handleDidBecomeActive() {
         bootstrap()
@@ -564,32 +561,7 @@ final class DictationController: ObservableObject {
         Task {
             await engine.clearDeferral()
             await drainPending()
-            await checkHandoff()
         }
-    }
-
-    /// For the newest recording with handoffPending: when its transcript is complete, copy it and run the shortcut.
-    func checkHandoff() async {
-        guard UIApplication.shared.applicationState == .active else { return }
-        guard let item = store.list().first(where: { (cache[$0.recording.id] ?? $0.recording).handoffPending }) else {
-            handoffNotice = nil
-            return
-        }
-        let id = item.recording.id
-        guard let rec = recording(id) else { return }
-        guard TranscriptAssembler.progress(for: rec.pieces).pending == 0, rec.status != .finishing else {
-            handoffNotice = "Finishing, then making your note"
-            return
-        }
-        handoffNotice = nil
-        // With the status line, so a note from a recording with a failed piece says so.
-        let text = composedTranscript(for: id)
-        mutate(id) { $0.handoffPending = false }
-        guard !text.isEmpty else {
-            message = "No speech found, so no note was made."
-            return
-        }
-        if let notice = await NoteHandoff.perform(text: text) { message = notice }
     }
 
     private func updateTimerBase(from old: DictationState) {
@@ -621,7 +593,7 @@ final class DictationController: ObservableObject {
 
     var clearableCount: Int { rows.filter { canDelete($0.id) && retryingID != $0.id }.count }
 
-    // MARK: delete and save to note
+    // MARK: delete
 
     /// The recording the machine is following can't be deleted while it is recording or finishing.
     func canDelete(_ id: String) -> Bool {
@@ -632,7 +604,7 @@ final class DictationController: ObservableObject {
         }
     }
 
-    /// Removes the recording's folder: audio, pieces and transcripts. A note already made stays in Notes.
+    /// Removes the recording's folder: audio, pieces and transcripts.
     func delete(_ id: String) {
         guard canDelete(id), retryingID != id, let folder = folder(for: id) else { return }
         do {
@@ -643,13 +615,6 @@ final class DictationController: ObservableObject {
             message = "Could not delete: \(error.localizedDescription)"
         }
         refreshRows()
-    }
-
-    /// Runs "LocalDictate to Note" again with this recording's transcript.
-    func saveToNote(_ id: String) async {
-        let text = composedTranscript(for: id)
-        guard !text.isEmpty else { message = "No text to save yet."; return }
-        if let notice = await NoteHandoff.perform(text: text) { message = notice }
     }
 
     // MARK: retry

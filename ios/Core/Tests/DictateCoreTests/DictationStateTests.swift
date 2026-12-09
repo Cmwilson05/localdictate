@@ -12,7 +12,7 @@ final class DictationStateTests: XCTestCase {
         XCTAssertEqual(fx, [.createRecordingFolder, .startLiveActivity, .activateSession])
         (s, fx) = step(s, .started); XCTAssertEqual(s, .recording); XCTAssertEqual(fx, [.openSegmentAndStartEngine])
         (s, fx) = step(s, .stop(source: .intent)); XCTAssertEqual(s, .stopping)
-        XCTAssertEqual(fx, [.stopEngineCloseSegmentFlush(setHandoffPending: false)])
+        XCTAssertEqual(fx, [.stopEngineCloseSegmentFlush(fromLiveActivity: false)])
         (s, fx) = step(s, .flushed); XCTAssertEqual(s, .finishing); XCTAssertEqual(fx, [.deactivateSession])
         (s, fx) = step(s, .queueEmpty); XCTAssertEqual(s, .done); XCTAssertEqual(fx, [.finalizeTranscript, .endLiveActivity])
     }
@@ -53,10 +53,10 @@ final class DictationStateTests: XCTestCase {
         XCTAssertEqual(s, p); XCTAssertEqual(fx, [.logResumeFailure])
     }
 
-    func testStopWhilePausedAndLiveActivityHandoff() {
+    func testStopWhilePausedFromLiveActivity() {
         let (s, fx) = step(.paused(reason: "call"), .stop(source: .liveActivity))
         XCTAssertEqual(s, .stopping)
-        XCTAssertEqual(fx, [.stopEngineCloseSegmentFlush(setHandoffPending: true)])
+        XCTAssertEqual(fx, [.stopEngineCloseSegmentFlush(fromLiveActivity: true)])
     }
 
     func testNewStartWhilePreviousRecordingFinishing() {

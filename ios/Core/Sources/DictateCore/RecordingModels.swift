@@ -61,7 +61,6 @@ public struct Recording: Codable, Equatable, Sendable {
     public var status: RecordingStatus
     public var segments: [Segment]
     public var pieces: [PieceRecord]
-    public var handoffPending: Bool
     public var endedBy: EndedBy?
     public var inputs: [InputChange]
     public var errors: [String]
@@ -69,7 +68,7 @@ public struct Recording: Codable, Equatable, Sendable {
     public var audioDeletedAt: Date?
 
     public init(id: String, createdAt: Date, status: RecordingStatus = .recording,
-                segments: [Segment] = [], pieces: [PieceRecord] = [], handoffPending: Bool = false,
+                segments: [Segment] = [], pieces: [PieceRecord] = [],
                 endedBy: EndedBy? = nil, inputs: [InputChange] = [], errors: [String] = [],
                 finishedAt: Date? = nil, audioDeletedAt: Date? = nil) {
         self.id = id
@@ -77,7 +76,6 @@ public struct Recording: Codable, Equatable, Sendable {
         self.status = status
         self.segments = segments
         self.pieces = pieces
-        self.handoffPending = handoffPending
         self.endedBy = endedBy
         self.inputs = inputs
         self.errors = errors

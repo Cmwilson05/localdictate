@@ -17,7 +17,6 @@ struct ContentView: View {
                         Button("Allow microphone") { Task { await controller.requestMicrophone() } }
                     }
                     if let m = controller.message { Text(m).font(.footnote).foregroundStyle(.red) }
-                    if let n = controller.handoffNotice { Text(n).font(.footnote).foregroundStyle(.secondary) }
                 }
                 Section("Recordings") {
                     if controller.rows.isEmpty {

@@ -15,9 +15,9 @@ final class RecordingStoreTests: XCTestCase {
         XCTAssertEqual(store.list().map(\.recording.id), [b.recording.id, a.recording.id])
         XCTAssertEqual(store.latest()?.recording.id, b.recording.id)
         var r = try store.load(folder: a.folder)
-        r.handoffPending = true
+        r.endedBy = .liveActivity
         try store.save(r, in: a.folder)
-        XCTAssertTrue(try store.load(folder: a.folder).handoffPending)
+        XCTAssertEqual(try store.load(folder: a.folder).endedBy, .liveActivity)
     }
 
     func testSameSecondClashGetsSuffix() throws {

@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// The actions shared by the list's long-press menu and the recording page:
-/// Copy, Copy with, Share, Share with, Save to Note, Retry, Delete (no confirm).
+/// Copy, Copy with, Share, Share with, Retry, Delete (no confirm).
 struct RecordingMenuItems: View {
     @EnvironmentObject var controller: DictationController
     @EnvironmentObject var prompts: PromptStore
@@ -31,8 +31,6 @@ struct RecordingMenuItems: View {
             } label: { Label("Share with", systemImage: "square.and.arrow.up.on.square") }
                 .disabled(text.isEmpty)
         }
-        Button { Task { await controller.saveToNote(id) } } label: { Label("Save to Note", systemImage: "note.text.badge.plus") }
-            .disabled(text.isEmpty)
         if controller.hasAudio(id) {
             Button { Task { await controller.retry(id) } } label: { Label("Retry", systemImage: "arrow.clockwise") }
                 .disabled(controller.retryingID != nil)

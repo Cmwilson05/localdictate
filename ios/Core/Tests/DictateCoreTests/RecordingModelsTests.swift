@@ -8,7 +8,6 @@ final class RecordingModelsTests: XCTestCase {
         r.pieces = [PieceRecord(index: 0, startSample: 0, endSample: 16_000, status: .done, text: "hi")]
         r.inputs = [InputChange(atSample: 0, from: nil, to: "iPhone Microphone")]
         r.endedBy = .liveActivity
-        r.handoffPending = true
         let data = try JSONEncoder().encode(r)
         XCTAssertEqual(try JSONDecoder().decode(Recording.self, from: data), r)
         XCTAssertEqual(r.durationSeconds, 1.0)
