@@ -3,7 +3,9 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject var controller: DictationController
     @EnvironmentObject var models: ModelStore
+    @EnvironmentObject var prompts: PromptStore
     @State private var confirmClear = false
+    @State private var showPrompts = false
 
     var body: some View {
         NavigationStack {
@@ -36,10 +38,20 @@ struct ContentView: View {
             }
             .navigationTitle("LocalDictate")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { showPrompts = true } label: { Label("Prompts", systemImage: "text.badge.plus") }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Clear All", role: .destructive) { confirmClear = true }
                         .disabled(controller.clearableCount == 0)
                 }
+            }
+            .sheet(isPresented: $showPrompts, onDismiss: {
+                // An added prompt left blank isn't worth keeping.
+                prompts.prompts.removeAll { $0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    && $0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            }) {
+                PromptsView().environmentObject(prompts)
             }
             .confirmationDialog("Delete all \(controller.clearableCount) recording\(controller.clearableCount == 1 ? "" : "s")?",
                                 isPresented: $confirmClear, titleVisibility: .visible) {

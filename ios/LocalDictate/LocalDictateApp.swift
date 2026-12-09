@@ -5,6 +5,7 @@ import UIKit
 struct LocalDictateApp: App {
     @StateObject private var controller = DictationController.shared
     @StateObject private var models = ModelStore.shared
+    @StateObject private var prompts = PromptStore.shared
 
     init() {
         DictationController.shared.bootstrap()
@@ -18,6 +19,7 @@ struct LocalDictateApp: App {
             ContentView()
                 .environmentObject(controller)
                 .environmentObject(models)
+                .environmentObject(prompts)
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
                     controller.handleDidBecomeActive()
                 }

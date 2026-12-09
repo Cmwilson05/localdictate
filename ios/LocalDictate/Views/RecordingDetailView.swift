@@ -3,6 +3,7 @@ import UIKit
 
 struct RecordingDetailView: View {
     @EnvironmentObject var controller: DictationController
+    @EnvironmentObject var prompts: PromptStore
     let id: String
     @Environment(\.dismiss) private var dismiss
 
@@ -36,11 +37,38 @@ struct RecordingDetailView: View {
         .toolbar {
             ToolbarItemGroup(placement: .bottomBar) {
                 let text = controller.composedTranscript(for: id)
-                Button { UIPasteboard.general.string = text } label: { Label("Copy", systemImage: "doc.on.doc") }
+                // Tap copies or shares the transcript alone; hold opens the prompts.
+                if prompts.usable.isEmpty {
+                    Button { UIPasteboard.general.string = text } label: { Label("Copy", systemImage: "doc.on.doc") }
+                        .disabled(text.isEmpty)
+                } else {
+                    Menu {
+                        Section("Copy with") {
+                            ForEach(prompts.usable) { p in
+                                Button(p.name) { UIPasteboard.general.string = p.applied(to: text) }
+                            }
+                        }
+                    } label: { Label("Copy", systemImage: "doc.on.doc") } primaryAction: {
+                        UIPasteboard.general.string = text
+                    }
                     .disabled(text.isEmpty)
+                }
                 Spacer()
-                ShareLink(item: text) { Label("Share", systemImage: "square.and.arrow.up") }
+                if prompts.usable.isEmpty {
+                    ShareLink(item: text) { Label("Share", systemImage: "square.and.arrow.up") }
+                        .disabled(text.isEmpty)
+                } else {
+                    Menu {
+                        Section("Share with") {
+                            ForEach(prompts.usable) { p in
+                                ShareLink(item: p.applied(to: text)) { Text(p.name) }
+                            }
+                        }
+                    } label: { Label("Share", systemImage: "square.and.arrow.up") } primaryAction: {
+                        ShareSheet.present(text)
+                    }
                     .disabled(text.isEmpty)
+                }
                 Spacer()
                 Button { Task { await controller.saveToNote(id) } } label: { Label("Save to Note", systemImage: "note.text.badge.plus") }
                     .disabled(text.isEmpty)

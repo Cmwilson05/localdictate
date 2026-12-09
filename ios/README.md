@@ -28,7 +28,8 @@ App Intents: Start Dictation, Stop Dictation (returns text), Is Dictating, Get L
 ## The main screen
 
 - While recording, "Recording m:ss" counts up under the Record/Stop button; a pause shows "Paused at m:ss" and stops the count.
-- Each recording: swipe left to delete (no confirm), or long-press for Copy, Share, Save to Note, Retry and Delete. The same actions are on its page.
+- Each recording: swipe left to delete (no confirm), or long-press for Copy, Copy with, Share, Share with, Save to Note, Retry and Delete. The same actions are on its page, where a tap on Copy or Share uses the transcript alone and a hold opens the prompts.
+- **Prompts** (top left) lists the prompts that Copy with and Share with put before the transcript, with a blank line between. Add, edit, swipe to delete, or Edit to reorder. A prompt needs a name and some text to show in the menus. It starts with "Meeting summary". Save to Note always saves the transcript alone. The list is kept in the app's settings (`PromptStore`), separate from the Mac's.
 - **Clear All** (top right) deletes every recording that isn't recording, transcribing or being retried, after one confirm. The app isn't meant to keep anything.
 
 ## How it is put together
@@ -42,6 +43,7 @@ App Intents: Start Dictation, Stop Dictation (returns text), Is Dictating, Get L
 | `LocalDictate/DictationController.swift` | The one owner of state: recorder, engine, store, Live Activity. Intents and views go through it. |
 | `LocalDictate/Intents/` | The App Intents and the App Shortcuts. |
 | `LocalDictate/Handoff/` | Clipboard plus the `shortcuts://` URL for the note. |
+| `LocalDictate/Prompts/` | The saved prompts and the Prompts screen. The prompt type, how one is applied, and the Mac's text-file format are `Prompts.swift` in `Core`. |
 | `Shared/` | Compiled into both targets: the Live Activity attributes and its two button intents. |
 | `LocalDictateActivity/` | The widget extension: lock screen and Dynamic Island views. |
 | `LocalDictate/Debug/` | DEBUG-only launch arguments for simulator checks. |
