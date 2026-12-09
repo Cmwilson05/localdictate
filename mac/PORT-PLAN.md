@@ -563,7 +563,7 @@ Stop on any failed check. Commit after each step.
   - A failed recording shows "Audio kept until ..." and Retry. After an hour it shows "Audio deleted", with no Retry.
 - **U9.** Is the Mac's memory use with the model loaded acceptable (Activity Monitor)? This is Q1.
 
-**Results, 12-09:** U0 to U6 and U8 passed, U9 settled by D7 (60-72 MB in Activity Monitor). Esc now stops and pastes, Shift-Esc discards; both passed. U7 (Start at Login) is not checked yet. The old scripts' recordings lost their audio (C8, 40 WAVs, 42 MB); C1 to C7 wait for the user's go.
+**Results, 12-09:** U0 to U5 passed, and U8 on the user's word ("Everything on the iPhone is working great"). U9 is settled by D7 (60-72 MB in Activity Monitor). Esc now stops and pastes, Shift-Esc discards; both passed. U6 (quit while recording) and U7 (Start at Login) are not checked yet. The old scripts' recordings lost their audio (C8, 40 WAVs, 42 MB); C1 to C7 wait for the user's go.
 
 ## 8. Not part of this build
 
