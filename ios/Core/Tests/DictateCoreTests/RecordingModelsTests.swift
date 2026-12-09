@@ -13,4 +13,14 @@ final class RecordingModelsTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(Recording.self, from: data), r)
         XCTAssertEqual(r.durationSeconds, 1.0)
     }
+
+    func testRoundTripWithRetentionDates() throws {
+        var r = Recording(id: "x", createdAt: Date(timeIntervalSince1970: 1_800_000_000))
+        r.finishedAt = Date(timeIntervalSince1970: 1_800_000_100)
+        r.audioDeletedAt = Date(timeIntervalSince1970: 1_800_000_200)
+        let data = try JSONEncoder().encode(r)
+        let back = try JSONDecoder().decode(Recording.self, from: data)
+        XCTAssertEqual(back, r)
+        XCTAssertEqual(back.audioDeletedAt, r.audioDeletedAt)
+    }
 }

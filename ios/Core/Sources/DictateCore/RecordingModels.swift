@@ -65,10 +65,13 @@ public struct Recording: Codable, Equatable, Sendable {
     public var endedBy: EndedBy?
     public var inputs: [InputChange]
     public var errors: [String]
+    public var finishedAt: Date?
+    public var audioDeletedAt: Date?
 
     public init(id: String, createdAt: Date, status: RecordingStatus = .recording,
                 segments: [Segment] = [], pieces: [PieceRecord] = [], handoffPending: Bool = false,
-                endedBy: EndedBy? = nil, inputs: [InputChange] = [], errors: [String] = []) {
+                endedBy: EndedBy? = nil, inputs: [InputChange] = [], errors: [String] = [],
+                finishedAt: Date? = nil, audioDeletedAt: Date? = nil) {
         self.id = id
         self.createdAt = createdAt
         self.status = status
@@ -78,6 +81,8 @@ public struct Recording: Codable, Equatable, Sendable {
         self.endedBy = endedBy
         self.inputs = inputs
         self.errors = errors
+        self.finishedAt = finishedAt
+        self.audioDeletedAt = audioDeletedAt
     }
 
     public var totalSamples: Int { segments.reduce(0) { $0 + $1.sampleCount } }

@@ -111,6 +111,57 @@ public struct RecordingStore {
         return out
     }
 
+    /// True when `transcript-retry.txt` exists and holds text.
+    public func retrySucceeded(in folder: URL) -> Bool {
+        let url = folder.appendingPathComponent(Self.retryTranscriptName)
+        guard let t = try? String(contentsOf: url, encoding: .utf8) else { return false }
+        return !t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// True while the recording's audio has not been deleted and at least one segment file exists.
+    public func hasAudio(_ recording: Recording, in folder: URL) -> Bool {
+        guard recording.audioDeletedAt == nil else { return false }
+        return recording.segments.contains {
+            FileManager.default.fileExists(atPath: folder.appendingPathComponent($0.file).path)
+        }
+    }
+
+    /// Removes the audio (segment files and any other .wav) and records when. Manifest and transcripts stay.
+    @discardableResult
+    public func deleteAudio(in folder: URL, now: Date = Date()) throws -> Recording {
+        var rec = try load(folder: folder)
+        let fm = FileManager.default
+        var names = Set(rec.segments.map(\.file))
+        for f in (try? fm.contentsOfDirectory(atPath: folder.path)) ?? [] where f.lowercased().hasSuffix(".wav") {
+            names.insert(f)
+        }
+        for n in names {
+            let url = folder.appendingPathComponent(n)
+            if fm.fileExists(atPath: url.path) { try fm.removeItem(at: url) }
+        }
+        rec.audioDeletedAt = now
+        try save(rec, in: folder)
+        return rec
+    }
+
+    /// Applies `AudioRetention` to every recording not in `excluding`.
+    /// `nextDue` is the earliest time a kept recording's audio expires.
+    public func sweepAudio(now: Date = Date(), excluding: Set<String> = []) -> (deleted: [String], nextDue: Date?) {
+        var deleted: [String] = []
+        var nextDue: Date?
+        for item in list() where !excluding.contains(item.recording.id) {
+            switch AudioRetention.decide(item.recording, retrySucceeded: retrySucceeded(in: item.folder), now: now) {
+            case .keep:
+                break
+            case .deleteNow:
+                if (try? deleteAudio(in: item.folder, now: now)) != nil { deleted.append(item.recording.id) }
+            case .keepUntil(let d):
+                if nextDue == nil || d < nextDue! { nextDue = d }
+            }
+        }
+        return (deleted, nextDue)
+    }
+
     /// Launch recovery (plan 4.6) for one unclosed recording: repair the segments, mark it
     /// terminated, cut any audio past the last piece into queued pieces, and set status finishing.
     /// Returns the updated recording (already saved).

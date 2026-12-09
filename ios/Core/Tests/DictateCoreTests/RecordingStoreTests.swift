@@ -77,4 +77,47 @@ final class RecordingStoreTests: XCTestCase {
         XCTAssertEqual(got.count, 2_000)
         XCTAssertEqual(try store.readAudio(of: rec, in: folder).count, 32_000)
     }
+
+    func testDeleteAudioKeepsManifestAndTranscript() throws {
+        let store = RecordingStore(root: tempDir())
+        var (folder, rec) = try store.create()
+        let w = try WAVWriter(url: folder.appendingPathComponent(RecordingStore.segmentFileName(1)))
+        try w.append(floats: tone(seconds: 1))
+        try w.close()
+        rec.segments.append(Segment(file: RecordingStore.segmentFileName(1), startSample: 0, sampleCount: 16_000, closed: true))
+        try store.save(rec, in: folder)
+        try store.writeTranscript("hello", in: folder)
+        XCTAssertTrue(store.hasAudio(rec, in: folder))
+        let now = Date(timeIntervalSince1970: 5_000_000)
+        let after = try store.deleteAudio(in: folder, now: now)
+        XCTAssertEqual(after.audioDeletedAt, now)
+        XCTAssertFalse(store.hasAudio(after, in: folder))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("segment-001.wav").path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent(RecordingStore.manifestName).path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent(RecordingStore.transcriptName).path))
+    }
+
+    func testSweepAudioSkipsExcludedAndReportsNextDue() throws {
+        let store = RecordingStore(root: tempDir())
+        let t0 = Date(timeIntervalSince1970: 1_000_000)
+        var ids: [String] = []
+        for k in 0..<2 {
+            var (folder, rec) = try store.create(date: t0.addingTimeInterval(Double(k) * 10))
+            let w = try WAVWriter(url: folder.appendingPathComponent("segment-001.wav"))
+            try w.append(floats: tone(seconds: 1))
+            try w.close()
+            rec.segments = [Segment(file: "segment-001.wav", startSample: 0, sampleCount: 16_000, closed: true)]
+            rec.status = .incomplete
+            rec.finishedAt = t0.addingTimeInterval(Double(k) * 10)
+            try store.save(rec, in: folder)
+            ids.append(rec.id)
+        }
+        let now = t0.addingTimeInterval(3_605)   // first expired, second due at +3610
+        let r1 = store.sweepAudio(now: now, excluding: [ids[0]])
+        XCTAssertEqual(r1.deleted, [])
+        XCTAssertEqual(r1.nextDue, t0.addingTimeInterval(3_610))
+        let r2 = store.sweepAudio(now: now)
+        XCTAssertEqual(r2.deleted, [ids[0]])
+        XCTAssertEqual(r2.nextDue, t0.addingTimeInterval(3_610))
+    }
 }

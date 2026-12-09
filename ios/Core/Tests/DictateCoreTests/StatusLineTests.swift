@@ -37,4 +37,11 @@ final class StatusLineTests: XCTestCase {
                  PieceRecord(index: 1, startSample: 1, endSample: 2, status: .pending)]
         XCTAssertEqual(StatusLine.line(for: p, folder: folder), StatusLine.failed(count: 1, folder: folder))
     }
+
+    func testAudioDeletedStrings() {
+        XCTAssertEqual(StatusLine.failed(count: 2, folder: folder, audioDeleted: true),
+            "[LocalDictate: 2 pieces failed. The audio was deleted after 1 hour.]")
+        XCTAssertEqual(StatusLine.noSpeech(folder: folder, audioDeleted: true),
+            "[LocalDictate: no speech found. The audio was deleted after 1 hour.]")
+    }
 }
