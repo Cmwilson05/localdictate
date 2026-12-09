@@ -1,0 +1,50 @@
+# LocalDictate for iPhone
+
+Records speech on the iPhone and turns it into text entirely on the device, with Cohere Transcribe 2.0 Nano (Core ML, run through FluidAudio). Start and stop from the Action Button or a Shortcut; the transcript comes back as text, and the Live Activity Stop button hands it to a "LocalDictate to Note" shortcut. The only network use is the one-time model download.
+
+The build plan and the reasons for each decision are in `PLAN.md`.
+
+## Build and install
+
+1. Open `LocalDictate.xcodeproj` in Xcode. FluidAudio 0.18.6 resolves from Swift Package Manager.
+2. Check **Signing & Capabilities** for both targets (`Team` is `25M98A7K39`; bundle identifiers `com.cmwilson.localdictate.ios` and `com.cmwilson.localdictate.ios.activity`).
+3. Choose your iPhone and press **Run**. The app needs iOS 26 or later.
+4. First run: open the app, allow the microphone, tap **Download model** (about 530 MB), and wait for **Ready**.
+
+The Core logic has its own tests: `cd Core && swift test`.
+
+## Shortcut names
+
+The app calls and expects these names exactly. The recipes are in section 9 of `PLAN.md`.
+
+| Shortcut | Job |
+| --- | --- |
+| `LocalDictate to Note` | Receives text and creates a note in the **transcriptions** folder. The app runs it by name after the Live Activity Stop. |
+| `LocalDictate Toggle` | For the Action Button: stops and sends the transcript to the note shortcut when dictating, starts otherwise. |
+| `LocalDictate Latest` | Optional catch-up: gets the latest transcript and sends it to the note shortcut. |
+
+App Intents: Start Dictation, Stop Dictation (returns text), Is Dictating, Get Latest Transcript, Transcribe Audio File.
+
+## How it is put together
+
+| Path | Job |
+| --- | --- |
+| `Core/` | Local Swift package `DictateCore`: WAV writer and repair, piece cutter, silence search, transcript assembly, recording store and launch recovery, the state machine, the pinned model manifest, and the exact status strings. Tested with `swift test`; the app compiles the same files by path. |
+| `LocalDictate/Audio/` | The audio session (category, interruptions, route changes) and the recorder (AVAudioEngine to 16 kHz mono segment files). |
+| `LocalDictate/Transcription/` | The model download and verification, and the engine that works through pieces while recording. |
+| `LocalDictate/DictationController.swift` | The one owner of state: recorder, engine, store, Live Activity. Intents and views go through it. |
+| `LocalDictate/Intents/` | The App Intents and the App Shortcuts. |
+| `LocalDictate/Handoff/` | Clipboard plus the `shortcuts://` URL for the note. |
+| `Shared/` | Compiled into both targets: the Live Activity attributes and its two button intents. |
+| `LocalDictateActivity/` | The widget extension: lock screen and Dynamic Island views. |
+| `LocalDictate/Debug/` | DEBUG-only launch arguments for simulator checks. |
+
+## Where files live
+
+- Recordings: `Documents/Recordings/<yyyy-MM-dd HHmmss>/`, visible in Files under On My iPhone > LocalDictate. Each folder holds `segment-NNN.wav`, `recording.json`, `transcript.txt`, and `transcript-retry.txt` after a Retry. The app never deletes a recording; delete in Files.
+- Model: `Application Support/Models/cohere-2.0-nano-q8-98f452ae/`, excluded from backup.
+
+## Notes
+
+- Hyphens, not em dashes, in anything written here.
+- The project file is hand-written, in the shape of Portion's; there is no XcodeGen or Tuist.
