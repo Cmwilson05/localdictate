@@ -22,6 +22,10 @@ struct LocalDictateApp: App {
                 .environmentObject(prompts)
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
                     controller.handleDidBecomeActive()
+                    Task { await prompts.refreshFromShared() }   // a shared Prompts.txt the Mac may have changed
+                }
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
+                    prompts.flushSharedInBackground()
                 }
                 .onOpenURL { _ in }  // localdictate://open from the Live Activity just opens the app
         }

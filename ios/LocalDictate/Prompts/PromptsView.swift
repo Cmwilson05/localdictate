@@ -1,10 +1,12 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The list behind the Prompts button: add, edit, delete (swipe, no confirm) and reorder.
 struct PromptsView: View {
     @EnvironmentObject var store: PromptStore
     @Environment(\.dismiss) private var dismiss
     @State private var path: [UUID] = []
+    @State private var pickingFolder = false
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -33,6 +35,26 @@ struct PromptsView: View {
                         Label("Add Prompt", systemImage: "plus")
                     }
                 }
+                Section {
+                    if let folder = store.sharedFolderName {
+                        LabeledContent("Shared Folder", value: folder)
+                        Button("Stop Sharing", role: .destructive) { store.stopSharing() }
+                    } else {
+                        Button {
+                            pickingFolder = true
+                        } label: {
+                            Label("Share Prompts in a Folder...", systemImage: "folder")
+                        }
+                    }
+                } header: {
+                    Text("Sharing")
+                } footer: {
+                    if let error = store.shareError {
+                        Text(error).foregroundStyle(.red)
+                    } else {
+                        Text("Keeps this list in a Prompts.txt file in a folder you pick, such as a LocalDictate folder in iCloud Drive, so the Mac app can use the same list. Whatever syncs that folder stores the prompt text. Transcripts never go there.")
+                    }
+                }
             }
             .navigationTitle("Prompts")
             .navigationBarTitleDisplayMode(.inline)
@@ -43,6 +65,11 @@ struct PromptsView: View {
                 ToolbarItem(placement: .topBarLeading) { EditButton() }
                 ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } }
             }
+            .fileImporter(isPresented: $pickingFolder, allowedContentTypes: [.folder]) { result in
+                if case .success(let folder) = result { Task { await store.share(in: folder) } }
+            }
+            .task { await store.refreshFromShared() }
+            .onDisappear { Task { await store.flushShared() } }
         }
     }
 }

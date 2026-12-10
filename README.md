@@ -6,7 +6,7 @@ Dictation that stays on your device. An iPhone app and a Mac menu bar app that t
 
 - **iPhone:** start from the app, or from the Action Button through a shortcut, and stop from the app, the Live Activity on the Lock Screen, or the same shortcut. Speech is transcribed in pieces while you talk, so the text is ready soon after you stop. Copy or share it from the app.
 - **Mac:** hold Control-Space to talk and let go to paste the text at your cursor, or tap once to keep recording and tap again to finish.
-- **Prompts:** Copy with (and Share with, on the iPhone) puts a prompt before the transcript, such as "This is a raw meeting transcript. I would like a summary with action items here in chat." The transcript reaches a chat app already asking for what you want.
+- **Prompts:** Copy with (and Share with, on the iPhone) puts a prompt before the transcript, such as "This is a raw meeting transcript. I would like a summary with action items here in chat." The transcript reaches a chat app already asking for what you want. The two apps can use one list of prompts: each has a Share Prompts in a Folder choice that keeps the list in a `Prompts.txt` file in a folder you pick, such as one in iCloud Drive.
 - **Clean or verbatim:** clean, the default, leaves out fillers like "um" and repeated words. Verbatim writes everything as spoken.
 
 English only.
@@ -17,6 +17,7 @@ English only.
 - No account, no analytics, no tracking.
 - Audio is deleted as soon as its transcript is written. A recording that fails or finds no speech keeps its audio for one hour so you can retry it, then that is deleted too.
 - Transcripts stay until you delete them, one at a time or all at once with Clear All.
+- Sharing prompts between the two apps is off until you turn it on. It keeps the prompt text in a file in a folder you pick, so whatever syncs that folder (iCloud Drive, for example) stores your prompts. Transcripts and audio never go there, and the apps themselves still only read and write a file on the device.
 - Transcripts are kept out of backups: iCloud and Finder backups on the iPhone, Time Machine on the Mac. A device restored from a backup comes back without them. Other backup tools on a Mac may still copy them.
 
 ## Recording other people

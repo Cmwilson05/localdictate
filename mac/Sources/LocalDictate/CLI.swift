@@ -53,6 +53,17 @@ enum CLI {
                 err("retry failed: \(error.localizedDescription)")
                 return 1
             }
+        case "--share-prompts":
+            // The join the Share Prompts menu item runs, on this Mac's own list, without saving the folder.
+            guard let dir = args.count > 1 ? args[1] : nil else { err("usage: --share-prompts <dir>"); return 1 }
+            do {
+                let list = try SharedPrompts.link(local: StatusMenu.loadLocalPrompts(), folder: URL(fileURLWithPath: dir))
+                for p in list { print(p.name) }
+                return 0
+            } catch {
+                err("share failed: \(error.localizedDescription)")
+                return 1
+            }
         default:
             err("unknown mode \(mode)")
             return 1

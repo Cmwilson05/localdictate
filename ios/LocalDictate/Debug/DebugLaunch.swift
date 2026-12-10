@@ -21,6 +21,14 @@ enum DebugLaunch {
         if d.bool(forKey: "debugCrashMidRecording") {
             Task { @MainActor in crashMidRecording() }
         }
+        if d.bool(forKey: "debugSharePrompts") {
+            // Shares the prompts through Documents/SharedPrompts, standing in for a folder picked in Files.
+            Task { @MainActor in
+                let folder = docs.appendingPathComponent("SharedPrompts", isDirectory: true)
+                try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                await PromptStore.shared.share(in: folder)
+            }
+        }
     }
 
     private static func write(_ text: String, to name: String) {

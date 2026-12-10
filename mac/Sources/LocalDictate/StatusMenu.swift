@@ -17,7 +17,15 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     /// Read from Prompts.txt each time the menu opens, so edits show without a restart.
     private var prompts: [Prompt] = []
 
-    static let promptsFile = Config.appSupport.appendingPathComponent("Prompts.txt")
+    static let localPromptsFile = Config.appSupport.appendingPathComponent(PromptFile.fileName)
+    private static let sharedFolderKey = "promptsFolder"
+    /// The folder the prompts are shared through, once Share Prompts in a Folder has been used.
+    static var sharedFolder: URL? {
+        UserDefaults.standard.string(forKey: sharedFolderKey).map { URL(fileURLWithPath: $0, isDirectory: true) }
+    }
+    static var promptsFile: URL { sharedFolder.map(SharedPrompts.fileURL(in:)) ?? localPromptsFile }
+    /// The shared file's last good read, for when its folder is slow to answer.
+    private static let sharedCache = PromptCache()
 
     init(controller: DictationController, models: ModelManager, library: RecordingLibrary, paste: PasteQueue,
          quit: @escaping () -> Void) {
@@ -30,6 +38,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         menu.delegate = self
         item.menu = menu
         refreshIcon()
+        Self.primeSharedPrompts()
     }
 
     private var symbol: String {
@@ -132,6 +141,13 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         clear.isEnabled = library.deletableCount > 0
         action("Open Recordings Folder", #selector(openRecordings))
         action("Edit Prompts...", #selector(editPrompts))
+        if let folder = Self.sharedFolder {
+            // The name comes from the path alone, so building the menu never touches a cloud folder.
+            let name = folder.lastPathComponent == "com~apple~CloudDocs" ? "iCloud Drive" : folder.lastPathComponent
+            action("Stop Sharing Prompts (\(name))", #selector(stopSharingPrompts))
+        } else {
+            action("Share Prompts in a Folder...", #selector(sharePrompts))
+        }
         menu.addItem(.separator())
 
         menu.addItem(.sectionHeader(title: "Transcripts"))
@@ -236,10 +252,34 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         return sub
     }
 
-    /// Prompts.txt if it exists, else the built-in defaults until Edit Prompts first writes the file.
-    static func loadPrompts() -> [Prompt] {
-        guard let s = try? String(contentsOf: promptsFile, encoding: .utf8) else { return Prompt.defaults }
+    /// This Mac's own Prompts.txt if it exists, else the built-in defaults until Edit Prompts first writes the file.
+    static func loadLocalPrompts() -> [Prompt] {
+        guard let s = try? String(contentsOf: localPromptsFile, encoding: .utf8) else { return Prompt.defaults }
         return PromptFile.parse(s)
+    }
+
+    /// With a shared folder, its file. The read runs off the main thread and the menu waits a
+    /// moment for it, then falls back to the last good list (or, before any read has worked,
+    /// this Mac's own file), so a file still coming down from the cloud can't hang the menu.
+    static func loadPrompts() -> [Prompt] {
+        guard let folder = sharedFolder else { return loadLocalPrompts() }
+        let cache = sharedCache
+        let done = DispatchSemaphore(value: 0)
+        DispatchQueue.global(qos: .userInitiated).async {
+            if let read = try? SharedPrompts.read(folder: folder) { cache.set(read) }
+            done.signal()
+        }
+        _ = done.wait(timeout: .now() + 0.4)
+        return cache.get() ?? loadLocalPrompts()
+    }
+
+    /// Reads the shared file once at launch, so the first time the menu opens it already has the list.
+    private static func primeSharedPrompts() {
+        guard let folder = sharedFolder else { return }
+        let cache = sharedCache
+        DispatchQueue.global(qos: .utility).async {
+            if let read = try? SharedPrompts.read(folder: folder) { cache.set(read) }
+        }
     }
 
     @discardableResult
@@ -287,32 +327,62 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         paste.copy(pick.prompt.applied(to: text))
     }
 
-    private static let promptsHeader = """
-        Prompts for Copy with. Each prompt starts with a line that begins "# " followed by its name.
-        The lines under it, up to the next such line, are the text put before the transcript,
-        with a blank line between. These lines, above the first prompt, are ignored.
-        Changes show the next time you open the menu.
-
-
-        """
-
     /// Opens Prompts.txt in TextEdit, writing it from the defaults the first time.
     @objc private func editPrompts() {
         let url = Self.promptsFile
-        if !FileManager.default.fileExists(atPath: url.path) {
-            do {
+        do {
+            if let folder = Self.sharedFolder {
+                // Reading first brings down a file that is still in the cloud, so it is never taken for missing.
+                if try SharedPrompts.read(folder: folder) == nil { try SharedPrompts.write(Prompt.defaults, folder: folder) }
+            } else if !FileManager.default.fileExists(atPath: url.path) {
                 try FileManager.default.createDirectory(at: Config.appSupport, withIntermediateDirectories: true)
-                try (Self.promptsHeader + PromptFile.render(Prompt.defaults)).write(to: url, atomically: true, encoding: .utf8)
-            } catch {
-                controller.setError("Couldn't write Prompts.txt: \(error.localizedDescription)")
-                return
+                try PromptFile.document(Prompt.defaults).write(to: url, atomically: true, encoding: .utf8)
             }
+        } catch {
+            controller.setError("Couldn't open Prompts.txt: \(error.localizedDescription)")
+            return
         }
         if let textEdit = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.TextEdit") {
             NSWorkspace.shared.open([url], withApplicationAt: textEdit, configuration: NSWorkspace.OpenConfiguration())
         } else {
             NSWorkspace.shared.open(url)
         }
+    }
+
+    /// Puts the prompts in a folder the iPhone can reach too, such as one in iCloud Drive. If the
+    /// folder already has a Prompts.txt, that list is taken and this Mac's extras are added to it.
+    @objc private func sharePrompts() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Use This Folder"
+        panel.message = "Choose a folder your iPhone can see too, such as a LocalDictate folder in iCloud Drive. Prompts.txt goes in it."
+        let iCloudDrive = URL(fileURLWithPath: Config.home)
+            .appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs", isDirectory: true)
+        if FileManager.default.fileExists(atPath: iCloudDrive.path) { panel.directoryURL = iCloudDrive }
+        NSApp.activate()
+        guard panel.runModal() == .OK, let folder = panel.url else { return }
+        do {
+            Self.sharedCache.set(try SharedPrompts.link(local: Self.loadLocalPrompts(), folder: folder))
+            UserDefaults.standard.set(folder.path, forKey: Self.sharedFolderKey)
+            Log.write("prompts: shared in a folder")
+        } catch {
+            controller.setError("Couldn't share prompts there: \(error.localizedDescription)")
+        }
+    }
+
+    /// Back to this Mac's own file, which takes the shared list as it stands. The shared file stays where it is.
+    @objc private func stopSharingPrompts() {
+        guard let folder = Self.sharedFolder else { return }
+        if let list = try? SharedPrompts.read(folder: folder) {
+            let old = try? String(contentsOf: Self.localPromptsFile, encoding: .utf8)
+            try? FileManager.default.createDirectory(at: Config.appSupport, withIntermediateDirectories: true)
+            try? PromptFile.document(list, replacing: old).write(to: Self.localPromptsFile, atomically: true, encoding: .utf8)
+        }
+        UserDefaults.standard.removeObject(forKey: Self.sharedFolderKey)
+        Log.write("prompts: sharing stopped")
     }
 
     @objc private func showRecentInFinder(_ sender: NSMenuItem) {
@@ -392,4 +462,20 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     }
 
     @objc private func quitApp() { quit() }
+}
+
+/// The last list read from a shared prompts file, behind a lock so the read can run off the main thread.
+private final class PromptCache: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value: [Prompt]?
+
+    func get() -> [Prompt]? {
+        lock.lock(); defer { lock.unlock() }
+        return value
+    }
+
+    func set(_ v: [Prompt]) {
+        lock.lock(); defer { lock.unlock() }
+        value = v
+    }
 }

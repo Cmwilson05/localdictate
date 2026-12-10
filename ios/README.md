@@ -21,7 +21,8 @@ The app offers these actions to Shortcuts: Start Dictation, Stop Dictation (retu
 
 - While recording, "Recording m:ss" counts up under the Record/Stop button; a pause shows "Paused at m:ss" and stops the count.
 - Each recording: swipe left to delete (no confirm), or long-press for Copy, Copy with, Share, Share with, Retry and Delete. The same actions are on its page, where a tap on Copy or Share uses the transcript alone and a hold opens the prompts.
-- **Prompts** (top left) lists the prompts that Copy with and Share with put before the transcript, with a blank line between. Add, edit, swipe to delete, or Edit to reorder. A prompt needs a name and some text to show in the menus. It starts with "Meeting summary". The list is kept in the app's settings (`PromptStore`), separate from the Mac's.
+- **Prompts** (top left) lists the prompts that Copy with and Share with put before the transcript, with a blank line between. Add, edit, swipe to delete, or Edit to reorder. A prompt needs a name and some text to show in the menus. It starts with "Meeting summary". The list is kept in the app's settings (`PromptStore`).
+- **Share Prompts in a Folder...** (on the Prompts screen) keeps the list in a `Prompts.txt` file in a folder you pick in Files, so the Mac app can use the same list. Pick the folder the Mac shares through, such as a LocalDictate folder in iCloud Drive. If the folder already has a `Prompts.txt`, the iPhone takes that list and adds any prompts of its own that the file doesn't have; with no file, the iPhone's list becomes the file. After that the app reads the file when it comes forward and when the Prompts screen opens, and writes it a second after an edit. The last save wins: there is no merging of two edits made at the same time. The app keeps its own copy, so the prompts still work when the folder can't be reached. Stop Sharing keeps the list on the iPhone and leaves the file where it is. Whatever syncs the folder stores the prompt text; transcripts and audio never go there.
 - **Settings** (the gear, top left) chooses Clean (the default) or Verbatim transcripts. A change applies to what's transcribed after it. Below that, About holds the version, the privacy facts, the consent line, the credits and the license.
 - **Clear All** (top right) deletes every recording that isn't recording, transcribing or being retried, after one confirm.
 
@@ -35,7 +36,7 @@ The app offers these actions to Shortcuts: Start Dictation, Stop Dictation (retu
 | `LocalDictate/Transcription/` | The model state shown in the UI. The download itself is `ModelInstaller` in `Core`. |
 | `LocalDictate/DictationController.swift` | The one owner of state: recorder, engine, store, Live Activity. Intents and views go through it. |
 | `LocalDictate/Intents/` | The App Intents and the App Shortcuts. |
-| `LocalDictate/Prompts/` | The saved prompts and the Prompts screen. The prompt type, how one is applied, and the Mac's text-file format are `Prompts.swift` in `Core`. |
+| `LocalDictate/Prompts/` | The saved prompts, the Prompts screen and the shared folder (kept as a bookmark). The prompt type, how one is applied, the `Prompts.txt` format and the shared file's read, write and first join (`SharedPrompts`) are `Prompts.swift` in `Core`. |
 | `Shared/` | Compiled into both targets: the Live Activity attributes and its two button intents. |
 | `LocalDictateActivity/` | The widget extension: lock screen and Dynamic Island views. |
 | `LocalDictate/Debug/` | DEBUG-only launch arguments for simulator checks. |
