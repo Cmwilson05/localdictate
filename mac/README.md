@@ -22,6 +22,8 @@ A Swift package, so it also opens in Xcode (File > Open the folder). The stable 
 
 `~/Library/Application Support/LocalDictate/Models/cohere-2.0-nano-q8-98f452ae/`, about 530 MB, excluded from Time Machine. It downloads by itself at first launch (progress in the menu), checked against the pinned manifest in `Core`. The iPhone app uses the same manifest.
 
+**After a full disk, relaunch.** If the disk fills up while LocalDictate is running, transcripts can turn slow, several seconds where they took about one, and they stay slow until the app is relaunched. Free some space, then quit LocalDictate and open it again.
+
 ## Recordings and retention
 
 `~/Library/Application Support/LocalDictate/Recordings/<yyyy-MM-dd HHmmss>/` holds `recording.json`, `segment-NNN.wav`, `transcript.txt` and `transcript-retry.txt`. The audio is deleted right after a transcript with text is written, or after a successful Retry. A failed recording or "no speech found" keeps its audio for 1 hour, then it is deleted (checked at launch and every 5 minutes). The manifest and transcripts stay. The rule is `AudioRetention` in `Core`, the same on the iPhone. The whole folder is excluded from Time Machine, set at each launch; other backup tools may still copy it.
