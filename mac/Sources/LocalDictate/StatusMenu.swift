@@ -244,6 +244,11 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     private func promptMenu(for id: String?) -> NSMenu {
         let sub = NSMenu()
         for p in prompts {
+            // The shared folder's files come after the Prompts.txt ones, under a line.
+            if p.file != nil, sub.items.last.map({ !$0.isSeparatorItem }) == true,
+               (sub.items.last?.representedObject as? PromptPick)?.prompt.file == nil {
+                sub.addItem(.separator())
+            }
             let i = NSMenuItem(title: p.name, action: #selector(copyWithPrompt(_:)), keyEquivalent: "")
             i.target = self
             i.representedObject = PromptPick(id: id, prompt: p)
@@ -266,7 +271,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         let cache = sharedCache
         let done = DispatchSemaphore(value: 0)
         DispatchQueue.global(qos: .userInitiated).async {
-            if let read = try? SharedPrompts.read(folder: folder) { cache.set(read) }
+            if let read = readShared(folder) { cache.set(read) }
             done.signal()
         }
         _ = done.wait(timeout: .now() + 0.4)
@@ -278,8 +283,17 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         guard let folder = sharedFolder else { return }
         let cache = sharedCache
         DispatchQueue.global(qos: .utility).async {
-            if let read = try? SharedPrompts.read(folder: folder) { cache.set(read) }
+            if let read = readShared(folder) { cache.set(read) }
         }
+    }
+
+    /// The shared folder's prompts: the Prompts.txt list, then each other text file as a prompt
+    /// of its own (`PromptFiles`). Nil when neither could be read.
+    nonisolated static func readShared(_ folder: URL) -> [Prompt]? {
+        let list = try? SharedPrompts.read(folder: folder)
+        let files = try? PromptFiles.read(folder: folder)
+        if list == nil, files == nil { return nil }
+        return (list ?? []) + (files ?? [])
     }
 
     @discardableResult
@@ -365,7 +379,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         NSApp.activate()
         guard panel.runModal() == .OK, let folder = panel.url else { return }
         do {
-            Self.sharedCache.set(try SharedPrompts.link(local: Self.loadLocalPrompts(), folder: folder))
+            let list = try SharedPrompts.link(local: Self.loadLocalPrompts(), folder: folder)
+            Self.sharedCache.set(list + ((try? PromptFiles.read(folder: folder)) ?? []))
             UserDefaults.standard.set(folder.path, forKey: Self.sharedFolderKey)
             Log.write("prompts: shared in a folder")
         } catch {

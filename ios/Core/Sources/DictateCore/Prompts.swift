@@ -8,11 +8,15 @@ public struct Prompt: Codable, Equatable, Identifiable, Sendable {
     public var name: String
     /// What goes in front of the transcript.
     public var text: String
+    /// The file's name when the prompt is a text file in the shared folder (see `PromptFiles`).
+    /// Such a prompt is read from its file. It is never written to Prompts.txt or edited in the apps.
+    public var file: String?
 
-    public init(id: UUID = UUID(), name: String, text: String) {
+    public init(id: UUID = UUID(), name: String, text: String, file: String? = nil) {
         self.id = id
         self.name = name
         self.text = text
+        self.file = file
     }
 
     /// The prompt, a blank line, then the transcript. Save to Note never uses this.
@@ -97,13 +101,13 @@ public enum PromptFile {
     /// A whole file: what the old file had above its first prompt, or the header, then the usable prompts.
     public static func document(_ prompts: [Prompt], replacing old: String? = nil) -> String {
         let top = old.flatMap(preamble(of:)) ?? header
-        return top + render(prompts.filter(\.isUsable))
+        return top + render(prompts.filter { $0.isUsable && $0.file == nil })
     }
 
     /// The names and texts a file would hold, in order. Two lists with the same key are the same
     /// to a reader of the file, whatever their ids and whatever unfinished prompts they carry.
     static func key(_ prompts: [Prompt]) -> [[String]] {
-        parse(render(prompts.filter(\.isUsable))).map { [$0.name, $0.text] }
+        parse(render(prompts.filter { $0.isUsable && $0.file == nil })).map { [$0.name, $0.text] }
     }
 
     public static func sameContent(_ a: [Prompt], _ b: [Prompt]) -> Bool { key(a) == key(b) }
@@ -113,7 +117,7 @@ public enum PromptFile {
     public static func merged(shared: [Prompt], local: [Prompt]) -> [Prompt] {
         if sameContent(local, Prompt.defaults) { return shared }
         let have = Set(key(shared))
-        return shared + local.filter { $0.isUsable && !have.contains(key([$0])[0]) }
+        return shared + local.filter { $0.isUsable && $0.file == nil && !have.contains(key([$0])[0]) }
     }
 }
 
@@ -157,12 +161,14 @@ public enum SharedPrompts {
         return local.filter(\.isUsable)
     }
 
-    private static func readText(folder: URL) throws -> String? {
-        let url = fileURL(in: folder)
+    private static func readText(folder: URL) throws -> String? { try readFile(fileURL(in: folder)) }
+
+    /// A text file's contents, fetched first if it is still in the cloud, or nil when there is no such file.
+    static func readFile(_ url: URL) throws -> String? {
         let fm = FileManager.default
         if !fm.fileExists(atPath: url.path) {
             // An iCloud file not yet on this device can show as a hidden stand-in.
-            let standIn = folder.appendingPathComponent("." + PromptFile.fileName + ".icloud")
+            let standIn = url.deletingLastPathComponent().appendingPathComponent("." + url.lastPathComponent + ".icloud")
             guard fm.fileExists(atPath: standIn.path) else { return nil }
             try? fm.startDownloadingUbiquitousItem(at: url)
         }
@@ -174,5 +180,57 @@ public enum SharedPrompts {
         if let coordinationError { throw coordinationError }
         guard let result else { throw CocoaError(.fileReadUnknown) }
         return try result.get()
+    }
+}
+
+/// The other text files in the shared folder. Each is a prompt of its own, named after the file,
+/// with the whole file as its text. A long prompt with its own headings (a skill file, say) is
+/// used as it stands, and the folder it already lives in can be the shared folder, so there is no
+/// copy of it to keep up to date.
+public enum PromptFiles {
+    public static let extensions: Set<String> = ["md", "txt"]
+    /// A bigger file isn't taken for a prompt.
+    public static let maxBytes = 256 * 1024
+    /// Past this many the rest are left out, so a wrong folder can't flood the menus.
+    public static let maxFiles = 40
+
+    /// What the menus call a file's prompt: its name without the extension.
+    public static func name(for file: String) -> String { (file as NSString).deletingPathExtension }
+
+    /// The files that count, in the order Finder lists them. Throws when the folder can't be listed.
+    public static func names(in folder: URL) throws -> [String] {
+        let fm = FileManager.default
+        var out = Set<String>()
+        for entry in try fm.contentsOfDirectory(atPath: folder.path) {
+            var n = entry
+            // An iCloud file not yet on this device can show as ".name.icloud".
+            let standIn = n.hasPrefix(".") && n.hasSuffix(".icloud")
+            if standIn { n = String(n.dropFirst().dropLast(7)) }
+            guard !n.hasPrefix("."),
+                  n.caseInsensitiveCompare(PromptFile.fileName) != .orderedSame,
+                  extensions.contains((n as NSString).pathExtension.lowercased()) else { continue }
+            var isFolder: ObjCBool = false
+            if !standIn, fm.fileExists(atPath: folder.appendingPathComponent(n).path, isDirectory: &isFolder), isFolder.boolValue {
+                continue
+            }
+            out.insert(n)
+        }
+        return Array(out.sorted { $0.localizedStandardCompare($1) == .orderedAscending }.prefix(maxFiles))
+    }
+
+    /// The folder's prompt files, each read whole. A file that can't be read just now (still in
+    /// the cloud with no connection, say) keeps the text it had in `old`, and without one it is
+    /// left out. An empty file or one over the size limit is left out too. Ids carry over from
+    /// `old` by file name, so a list on screen keeps its rows.
+    public static func read(folder: URL, keeping old: [Prompt] = []) throws -> [Prompt] {
+        try names(in: folder).compactMap { file in
+            let was = old.first { $0.file == file }
+            let url = folder.appendingPathComponent(file)
+            if let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize, size > maxBytes { return nil }
+            guard let text = try? SharedPrompts.readFile(url) else { return was }
+            guard text.utf8.count <= maxBytes else { return nil }
+            let p = Prompt(id: was?.id ?? UUID(), name: name(for: file), text: text, file: file)
+            return p.isUsable ? p : nil
+        }
     }
 }

@@ -9,6 +9,9 @@ import UIKit
 /// Files, such as one in iCloud Drive. The folder's own service does the syncing. This store
 /// reads the file when the app comes forward and writes it a moment after an edit, and the
 /// UserDefaults copy is what the app uses whenever the folder can't be reached.
+///
+/// The other text files in that folder are prompts too (`PromptFiles`): read with the list, shown
+/// after it, and not edited here.
 @MainActor
 final class PromptStore: ObservableObject {
     static let shared = PromptStore()
@@ -28,8 +31,12 @@ final class PromptStore: ObservableObject {
     /// Why the shared file couldn't be read or written, shown on the Prompts screen.
     @Published private(set) var shareError: String?
 
-    /// The ones the menus show: each has a name and some text.
-    var usable: [Prompt] { prompts.filter(\.isUsable) }
+    /// The text files in the shared folder, each a prompt of its own. Kept in a file as well, so
+    /// they still work when the folder can't be reached.
+    @Published private(set) var filePrompts: [Prompt] = []
+
+    /// The ones the menus show: each has a name and some text. The shared folder's files come last.
+    var usable: [Prompt] { prompts.filter(\.isUsable) + filePrompts }
 
     private var takingShared = false
     private var pendingWrite: Task<Void, Never>?
@@ -43,6 +50,10 @@ final class PromptStore: ObservableObject {
         }
         if UserDefaults.standard.data(forKey: Self.bookmarkKey) != nil {
             sharedFolderName = UserDefaults.standard.string(forKey: Self.folderNameKey) ?? "Folder"
+            if let data = try? Data(contentsOf: Self.filesCache),
+               let saved = try? JSONDecoder().decode([Prompt].self, from: data) {
+                filePrompts = saved
+            }
         }
     }
 
@@ -77,6 +88,7 @@ final class PromptStore: ObservableObject {
             sharedFolderName = name
             shareError = nil
             take(list)
+            await refreshFiles(bookmark)
         } catch {
             shareError = "Couldn't share prompts there: \(error.localizedDescription)"
         }
@@ -90,12 +102,15 @@ final class PromptStore: ObservableObject {
         UserDefaults.standard.removeObject(forKey: Self.folderNameKey)
         sharedFolderName = nil
         shareError = nil
+        takeFiles([])   // they belong to the folder, so they go with it
     }
 
     /// Takes the shared file's list if it differs. Called when the app comes forward and when
     /// the Prompts screen opens. An edit still waiting to be written goes first, so it isn't lost.
     func refreshFromShared() async {
-        guard pendingWrite == nil, let bookmark = UserDefaults.standard.data(forKey: Self.bookmarkKey) else { return }
+        guard let bookmark = UserDefaults.standard.data(forKey: Self.bookmarkKey) else { return }
+        await refreshFiles(bookmark)
+        guard pendingWrite == nil else { return }
         do {
             let (list, fresh) = try await Self.inFolder(bookmark) { try SharedPrompts.read(folder: $0) }
             if let fresh { UserDefaults.standard.set(fresh, forKey: Self.bookmarkKey) }
@@ -127,6 +142,31 @@ final class PromptStore: ObservableObject {
         Task {
             await flushShared()
             UIApplication.shared.endBackgroundTask(id)
+        }
+    }
+
+    /// Reads the folder's text files. When the folder can't be listed, the last copies stay.
+    private func refreshFiles(_ bookmark: Data) async {
+        let old = filePrompts
+        guard let (files, _) = try? await Self.inFolder(bookmark, { try PromptFiles.read(folder: $0, keeping: old) }) else { return }
+        guard UserDefaults.standard.data(forKey: Self.bookmarkKey) != nil else { return }   // sharing stopped meanwhile
+        takeFiles(files)
+    }
+
+    private static var filesCache: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("PromptFiles.json")
+    }
+
+    private func takeFiles(_ files: [Prompt]) {
+        guard files != filePrompts else { return }
+        filePrompts = files
+        let url = Self.filesCache
+        if files.isEmpty {
+            try? FileManager.default.removeItem(at: url)
+        } else {
+            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? JSONEncoder().encode(files).write(to: url, options: .atomic)
         }
     }
 

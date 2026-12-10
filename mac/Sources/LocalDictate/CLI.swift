@@ -57,8 +57,11 @@ enum CLI {
             // The join the Share Prompts menu item runs, on this Mac's own list, without saving the folder.
             guard let dir = args.count > 1 ? args[1] : nil else { err("usage: --share-prompts <dir>"); return 1 }
             do {
-                let list = try SharedPrompts.link(local: StatusMenu.loadLocalPrompts(), folder: URL(fileURLWithPath: dir))
+                let folder = URL(fileURLWithPath: dir)
+                let list = try SharedPrompts.link(local: StatusMenu.loadLocalPrompts(), folder: folder)
                 for p in list { print(p.name) }
+                // The folder's other text files, each a prompt of its own.
+                for p in (try? PromptFiles.read(folder: folder)) ?? [] { print("\(p.name)  [file \(p.file ?? ""), \(p.text.utf8.count) bytes]") }
                 return 0
             } catch {
                 err("share failed: \(error.localizedDescription)")

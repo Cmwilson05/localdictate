@@ -35,6 +35,26 @@ struct PromptsView: View {
                         Label("Add Prompt", systemImage: "plus")
                     }
                 }
+                if store.sharedFolderName != nil {
+                    Section {
+                        if store.filePrompts.isEmpty {
+                            Text("No text files in the shared folder.").foregroundStyle(.secondary)
+                        }
+                        ForEach(store.filePrompts) { p in
+                            NavigationLink(value: p.id) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(p.name)
+                                    Text("\(Image(systemName: "doc.text")) \(p.file ?? "")")
+                                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                }
+                            }
+                        }
+                    } header: {
+                        Text("From Files")
+                    } footer: {
+                        Text("Each .md or .txt file in the shared folder is a prompt too, named after the file. The whole file goes in front of the transcript. Change a file where it lives and this list follows.")
+                    }
+                }
                 Section {
                     if let folder = store.sharedFolderName {
                         LabeledContent("Shared Folder", value: folder)
@@ -52,14 +72,18 @@ struct PromptsView: View {
                     if let error = store.shareError {
                         Text(error).foregroundStyle(.red)
                     } else {
-                        Text("Keeps this list in a Prompts.txt file in a folder you pick, such as a LocalDictate folder in iCloud Drive, so the Mac app can use the same list. Whatever syncs that folder stores the prompt text. Transcripts never go there.")
+                        Text("Keeps this list in a Prompts.txt file in a folder you pick, such as one in iCloud Drive, so the Mac app can use the same list. Other text files in that folder become prompts too. Whatever syncs the folder stores the prompt text. Transcripts never go there.")
                     }
                 }
             }
             .navigationTitle("Prompts")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: UUID.self) { id in
-                PromptEditor(prompt: store.binding(id))
+                if let file = store.filePrompts.first(where: { $0.id == id }) {
+                    PromptFileView(prompt: file)
+                } else {
+                    PromptEditor(prompt: store.binding(id))
+                }
             }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { EditButton() }
@@ -87,6 +111,23 @@ struct PromptEditor: View {
             }
         }
         .navigationTitle(prompt.name.isEmpty ? "New Prompt" : prompt.name)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// A prompt that is a file in the shared folder: shown as it will be sent, not edited here.
+struct PromptFileView: View {
+    let prompt: Prompt
+
+    var body: some View {
+        ScrollView {
+            Text(prompt.text)
+                .font(.callout)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
+        }
+        .navigationTitle(prompt.name)
         .navigationBarTitleDisplayMode(.inline)
     }
 }

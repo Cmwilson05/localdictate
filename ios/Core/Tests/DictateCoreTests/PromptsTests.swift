@@ -124,3 +124,78 @@ final class SharedPromptsTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "# Email\nMake this an email.\n")
     }
 }
+
+final class PromptFilesTests: XCTestCase {
+    private var folder: URL!
+
+    override func setUpWithError() throws {
+        folder = FileManager.default.temporaryDirectory.appendingPathComponent("prompt-files-" + UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: folder)
+    }
+
+    private func put(_ name: String, _ text: String) throws {
+        try text.write(to: folder.appendingPathComponent(name), atomically: true, encoding: .utf8)
+    }
+
+    func testNamesTakeTextFilesAndLeaveTheRest() throws {
+        try put("Prompts.txt", "# Email\nMake this an email.\n")
+        try put("work-tone.md", "x")
+        try put("Incident Scribe.TXT", "x")
+        try put("notes.pdf", "x")
+        try put(".hidden.md", "x")
+        try put(".cloud-only.md.icloud", "")
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("folder.md"), withIntermediateDirectories: true)
+        XCTAssertEqual(try PromptFiles.names(in: folder), ["cloud-only.md", "Incident Scribe.TXT", "work-tone.md"])
+    }
+
+    func testNamesThrowWhenTheFolderIsGone() {
+        XCTAssertThrowsError(try PromptFiles.names(in: folder.appendingPathComponent("missing")))
+    }
+
+    func testAFileIsReadWholeHeadingsAndAll() throws {
+        let skill = "---\nname: scribe\n---\n\n# Scribe\n\nDo the thing.\n\n## Rules\n- one\n"
+        try put("scribe.md", skill)
+        let got = try PromptFiles.read(folder: folder)
+        XCTAssertEqual(got.map(\.name), ["scribe"])
+        XCTAssertEqual(got.first?.file, "scribe.md")
+        XCTAssertEqual(got.first?.text, skill)
+        XCTAssertEqual(got.first?.applied(to: "hello"), skill.trimmingCharacters(in: .whitespacesAndNewlines) + "\n\nhello")
+    }
+
+    func testEmptyAndOversizedFilesAreLeftOut() throws {
+        try put("empty.md", "  \n")
+        try put("big.txt", String(repeating: "a", count: PromptFiles.maxBytes + 1))
+        try put("ok.md", "fine")
+        XCTAssertEqual(try PromptFiles.read(folder: folder).map(\.name), ["ok"])
+    }
+
+    func testAFileThatCannotBeReadKeepsItsLastText() throws {
+        try put(".away.md.icloud", "")
+        try put("here.md", "new text")
+        let oldAway = Prompt(name: "away", text: "last copy", file: "away.md")
+        let oldHere = Prompt(name: "here", text: "old text", file: "here.md")
+        let got = try PromptFiles.read(folder: folder, keeping: [oldAway, oldHere])
+        XCTAssertEqual(got.map(\.text), ["last copy", "new text"])
+        XCTAssertEqual(got.map(\.id), [oldAway.id, oldHere.id])
+        XCTAssertEqual(try PromptFiles.read(folder: folder).map(\.name), ["here"])
+    }
+
+    func testFilePromptsNeverReachPromptsTxt() throws {
+        let file = Prompt(name: "scribe", text: "long", file: "scribe.md")
+        let own = Prompt(name: "Email", text: "Make this an email.")
+        XCTAssertEqual(PromptFile.parse(PromptFile.document([own, file])).map(\.name), ["Email"])
+        XCTAssertTrue(PromptFile.sameContent([own, file], [own]))
+        XCTAssertEqual(PromptFile.merged(shared: [own], local: [file]).map(\.name), ["Email"])
+    }
+
+    func testAnOlderSavedListStillDecodes() throws {
+        let json = #"[{"id":"00000000-0000-0000-0000-000000000001","name":"Email","text":"Make this an email."}]"#
+        let got = try JSONDecoder().decode([Prompt].self, from: Data(json.utf8))
+        XCTAssertEqual(got.first?.name, "Email")
+        XCTAssertNil(got.first?.file)
+    }
+}
