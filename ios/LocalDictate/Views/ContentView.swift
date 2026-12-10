@@ -30,6 +30,17 @@ struct ContentView: View {
                                 Button(role: .destructive) { controller.delete(row.id) } label: { Label("Delete", systemImage: "trash") }
                                     .disabled(!controller.canDelete(row.id))
                             }
+                            .swipeActions(edge: .leading, allowsFullSwipe: !row.firstLine.isEmpty) {
+                                // A swipe right shares what Share in the long-press menu shares, with no prompt
+                                // (his ask, 12-10). Off while the row has no transcript text: the grey is set by
+                                // hand because a disabled swipe button keeps its tint, and the full swipe is off
+                                // because one on a disabled button leaves the row stretched open.
+                                Button { ShareSheet.present(controller.composedTranscript(for: row.id)) } label: {
+                                    Label("Share", systemImage: "square.and.arrow.up")
+                                }
+                                .tint(row.firstLine.isEmpty ? .gray : .blue)
+                                .disabled(row.firstLine.isEmpty)
+                            }
                             .contextMenu {
                                 RecordingMenuItems(id: row.id) { controller.delete(row.id) }
                             }
