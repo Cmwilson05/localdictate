@@ -1,3 +1,5 @@
+import AppKit
+import Carbon
 import DictateCore
 import DictateEngine
 import Foundation
@@ -67,10 +69,95 @@ enum CLI {
                 err("share failed: \(error.localizedDescription)")
                 return 1
             }
+        case "--shortcut":
+            // How a combination is named and judged: key code, then Carbon modifier flags
+            // (control 4096, option 2048, shift 512, command 256, added together).
+            guard args.count > 2, let code = UInt32(args[1]), let mods = UInt32(args[2]) else {
+                err("usage: --shortcut <key code> <modifier flags>"); return 1
+            }
+            let s = Shortcut(keyCode: code, mods: mods)
+            let hotkey = Hotkey()
+            let free = hotkey.register(id: Config.probeID, keyCode: s.keyCode, mods: s.mods)
+            hotkey.unregister(id: Config.probeID)
+            print("\(s.display) | \(s.spoken) | \(s.problem ?? "usable") | macOS hands it over: \(free)")
+            return 0
+        case "--test-shortcut-window":
+            return testShortcutWindow(pictures: args.count > 1 ? URL(fileURLWithPath: args[1], isDirectory: true) : nil)
         default:
             err("unknown mode \(mode)")
             return 1
         }
+    }
+
+    /// Shows the Change Shortcut window for about three seconds and works it with made-up key
+    /// presses: a bare letter, the current shortcut, a taken one, then a free one and Save.
+    /// Saves nothing and registers nothing. With a folder, leaves two pictures of the window there.
+    @MainActor
+    private static func testShortcutWindow(pictures: URL?) -> Int32 {
+        _ = NSApplication.shared
+        NSApp.setActivationPolicy(.accessory)
+        let taken = Shortcut(keyCode: UInt32(kVK_ANSI_K), mods: UInt32(cmdKey))
+        let recorder = ShortcutRecorder(current: .standard) { $0 != taken }
+        func key(_ code: Int, _ flags: NSEvent.ModifierFlags) {
+            guard let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0,
+                                           windowNumber: recorder.windowNumber, context: nil, characters: "",
+                                           charactersIgnoringModifiers: "", isARepeat: false, keyCode: UInt16(code)) else { return }
+            NSApp.postEvent(e, atStart: false)
+        }
+        var failures = 0
+        func expect(_ what: String, shown: String, noteHas: String, canSave: Bool) {
+            let ok = recorder.shownShortcut == shown && recorder.shownNote.contains(noteHas) && recorder.canSave == canSave
+            if !ok { failures += 1 }
+            print("\(ok ? "ok  " : "FAIL") \(what): shows \"\(recorder.shownShortcut)\", note \"\(recorder.shownNote)\", Save \(recorder.canSave ? "on" : "off")")
+        }
+        func picture(_ name: String) {
+            guard let pictures, let png = recorder.snapshot() else { return }
+            try? png.write(to: pictures.appendingPathComponent(name))
+        }
+        let steps: [(Double, () -> Void)] = [
+            (0.3, { expect("opens", shown: "⌃Space", noteHas: "Now: Control-Space", canSave: false) }),
+            (0.4, { key(kVK_ANSI_D, []) }),
+            (0.6, { expect("bare D", shown: "D", noteHas: "Add Control", canSave: false) }),
+            (0.7, { key(kVK_Space, .control) }),
+            (0.9, { expect("the current one", shown: "⌃Space", noteHas: "the one you have now", canSave: false) }),
+            (1.0, { key(kVK_ANSI_K, .command) }),
+            (1.2, { expect("one macOS refuses", shown: "⌘K", noteHas: "macOS wouldn't set up Command-K", canSave: false) }),
+            (1.3, { key(kVK_Escape, .option) }),
+            (1.5, { expect("Esc with a modifier", shown: "⌥Esc", noteHas: "Esc is taken", canSave: false) }),
+            (1.6, { key(kVK_ANSI_V, .command) }),
+            (1.8, { expect("the paste keys", shown: "⌘V", noteHas: "LocalDictate pastes with it", canSave: false) }),
+            (1.9, { key(kVK_F5, []) }),
+            (2.1, { expect("a function key alone", shown: "F5", noteHas: "Save to use F5", canSave: true) }),
+            (2.2, { key(kVK_ANSI_D, [.option, .command]) }),   // the Dock's own, where that is switched on
+            (2.4, { picture("shortcut-window-refused.png") }),
+            (2.5, { key(kVK_Space, [.option, .shift]) }),
+            (2.7, { expect("a free one", shown: "⌥⇧Space", noteHas: "Save to use Option-Shift-Space", canSave: true) }),
+            (2.8, { picture("shortcut-window-picked.png") }),
+            (2.9, { recorder.press(button: 0) }),
+        ]
+        for (delay, step) in steps {
+            let t = Timer(timeInterval: delay, repeats: false) { _ in MainActor.assumeIsolated { step() } }
+            RunLoop.main.add(t, forMode: .common)
+        }
+        // If the keys never arrive, Cancel ends the window so the test can't hang.
+        let bail = Timer(timeInterval: 5, repeats: false) { _ in MainActor.assumeIsolated { recorder.press(button: 1) } }
+        RunLoop.main.add(bail, forMode: .common)
+        let result = recorder.run()
+        let saved = result?.spoken ?? "nothing"
+        if saved != "Option-Shift-Space" { failures += 1 }
+        print("\(saved == "Option-Shift-Space" ? "ok  " : "FAIL") Save returned: \(saved)")
+
+        // What gets saved for a shortcut, and what saved numbers are read as.
+        func check(_ what: String, _ ok: Bool) {
+            if !ok { failures += 1 }
+            print("\(ok ? "ok  " : "FAIL") \(what)")
+        }
+        let picked = Shortcut(keyCode: UInt32(kVK_ANSI_D), mods: UInt32(controlKey | optionKey))
+        check("nothing saved reads as Control-Space", Shortcut.from(code: nil, mods: nil) == .standard)
+        check("a saved shortcut reads back", picked.stored.map { Shortcut.from(code: $0.code, mods: $0.mods) } == picked)
+        check("Control-Space is saved as nothing", Shortcut.standard.stored == nil)
+        check("a saved Esc reads as Control-Space", Shortcut.from(code: kVK_Escape, mods: optionKey) == .standard)
+        return failures == 0 ? 0 : 1
     }
 
     @MainActor

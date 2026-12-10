@@ -13,7 +13,7 @@ A Swift package, so it also opens in Xcode (File > Open the folder). The stable 
 
 ## Use
 
-- Control-Space: hold to talk and release to transcribe. A tap under 0.3 s latches recording on; tap again to transcribe. While latched, Esc stops and pastes like a second tap; Shift-Esc cancels and deletes the recording.
+- Control-Space, or the keys picked with Change Shortcut in the menu: hold to talk and release to transcribe. A tap under 0.3 s latches recording on; tap again to transcribe. While latched, Esc stops and pastes like a second tap; Shift-Esc cancels and deletes the recording.
 - The text pastes at the cursor with Cmd-V (needs Accessibility) and stays on the clipboard. Pastes run in order, one at a time.
 - While the model is downloading, verifying or missing, the hotkey refuses to record. While it loads, recording works and the pieces wait for the load.
 - The model loads at launch and stays loaded, so a dictation never waits for it after the first load.
@@ -36,6 +36,7 @@ A Swift package, so it also opens in Xcode (File > Open the folder). The stable 
 - **Share Prompts in a Folder...** asks for a folder the iPhone can see too, such as a LocalDictate folder in iCloud Drive, and keeps `Prompts.txt` there. If the folder already has one, the Mac takes that list and adds any prompts of its own that the file doesn't have; with no file, the Mac's list becomes the file. Then choose the same folder on the iPhone (Prompts, Share Prompts in a Folder...). The menu reads the shared file each time it opens, off the main thread, and waits up to 0.4 s for it; if the file is still coming down it shows the last list it read. The last save wins: there is no merging of two edits made at the same time. macOS may ask once to let LocalDictate use files in iCloud Drive. The item becomes **Stop Sharing Prompts**, which copies the shared list into this Mac's own file and leaves the shared file where it is. The folder's path is saved in the app's defaults as `promptsFolder`. Whatever syncs the folder stores the prompt text; transcripts and audio never go there.
 - **Files as prompts.** While prompts are shared, every other `.md` or `.txt` file in the folder is a prompt too: named after the file, with the whole file as its text, top lines and headings included. So a long prompt can stay a file of its own, and a folder that already holds such files can be the shared folder. They come after the `Prompts.txt` ones in the Copy with menus, under a line, and are read with the shared file each time the menu opens. An empty file or one over 256 KB is left out, and at most 40 files are taken. Stop Sharing drops them from the menus and leaves the files alone.
 - **Transcripts: Clean / Verbatim.** Clean (the default) leaves out fillers like "um" and repeated words; Verbatim writes everything as spoken. A change applies to what's transcribed after it, Retry included. Saved in the app's defaults as `transcriptStyle`, separate from the iPhone's.
+- **Change Shortcut...** asks for a press of the keys to use in place of Control-Space: a key with Control, Option or Command, or a function key on its own. Three kinds are refused: Esc (it stops a latched recording), Command-V (the app pastes with it) and a combination macOS has switched on for a shortcut of its own, such as Spotlight's. The current shortcut is let go while the window is open, so pressing it there shows it and doesn't start a recording. Save applies the new one at once and keeps it in the app's defaults as `shortcutKeyCode` and `shortcutModifiers`; Use Control-Space goes back. macOS reports a combination as set up even when another app already has it, so the app can't warn about that one. Not available during a recording.
 - Back-to-back pastes: a paste within 60 s of the last, in the same app, starts with a space.
 
 ## Logs
@@ -44,12 +45,14 @@ A Swift package, so it also opens in Xcode (File > Open the folder). The stable 
 
 ## Test modes
 
-A first argument starting with `--` runs with no UI, no hotkey and no microphone:
+A first argument starting with `--` runs with no menu bar icon, no hotkey and no microphone:
 
     LocalDictate --download-model
     LocalDictate --transcribe-file <audio> --store <dir>   # exit 0 text, 2 no speech, 1 failed
     LocalDictate --sweep --store <dir>
     LocalDictate --retry <id> --store <dir>
     LocalDictate --share-prompts <dir>                     # the Share Prompts join on this Mac's list; prints the names, then the folder's file prompts; saves no setting
+    LocalDictate --shortcut <key code> <modifier flags>    # how a combination is named and judged (control 4096, option 2048, shift 512, command 256); saves nothing
+    LocalDictate --test-shortcut-window [dir]              # shows the Change Shortcut window for about three seconds and works it with made-up presses; saves nothing; with a folder, leaves two pictures of the window there
 
 `DICTATE_TEST_FAIL_PIECES=1` and `DICTATE_TEST_NOW_OFFSET=<seconds>` apply in these modes only. `DICTATE_NO_HOTKEY=1` starts the app without the hotkey.

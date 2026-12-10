@@ -109,7 +109,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         statusItem = add(statusText)
-        add(controller.hotkeyOK ? "Hold Ctrl-Space to dictate, tap to latch" : "Hotkey unavailable (in use)")
+        let shortcut = controller.shortcut.spoken
+        add(controller.hotkeyOK ? "Hold \(shortcut) to dictate, tap to latch" : "\(shortcut) is unavailable (in use)")
         if let err = controller.lastError, !err.isEmpty {
             let oneLine = err.replacingOccurrences(of: "\n", with: " ")
             add(oneLine.count > 80 ? String(oneLine.prefix(80)) + "..." : oneLine)
@@ -160,6 +161,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         }
         menu.addItem(.separator())
 
+        let change = action("Change Shortcut...", #selector(changeShortcut))
+        change.isEnabled = !controller.isRecording
         let login = action("Start at Login", #selector(toggleLogin))
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
 
@@ -339,6 +342,19 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         }
         guard let text, !text.isEmpty else { return }
         paste.copy(pick.prompt.applied(to: text))
+    }
+
+    /// Asks for a new dictation shortcut. The current one is let go while the window is open,
+    /// so pressing it there shows it and doesn't start a recording.
+    @objc private func changeShortcut() {
+        guard !controller.isRecording else { return }
+        controller.suspendHotkey()
+        NSApp.activate()
+        let recorder = ShortcutRecorder(current: controller.shortcut) { [controller] in controller.canRegister($0) }
+        let asked = recorder.run()
+        if !controller.resumeHotkey(with: asked), let asked {
+            controller.setError("macOS wouldn't set up \(asked.spoken). The shortcut is still \(controller.shortcut.spoken).")
+        }
     }
 
     /// Opens Prompts.txt in TextEdit, writing it from the defaults the first time.

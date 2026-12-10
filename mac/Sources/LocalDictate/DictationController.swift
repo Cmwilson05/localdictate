@@ -17,6 +17,10 @@ final class DictationController {
     private(set) var lastError: String?
     private(set) var lastErrorAt: Date?
     private(set) var hotkeyOK = true
+    /// The shortcut that starts and stops dictation.
+    private(set) var shortcut = Shortcut.load()
+    /// False until the app first registers the shortcut, and for good under DICTATE_NO_HOTKEY.
+    private var hotkeyWanted = false
     var onChange: (() -> Void)?
     var shuttingDown = false
 
@@ -54,9 +58,49 @@ final class DictationController {
     }
 
     func registerHotkey() {
-        hotkeyOK = hotkey.register(id: Config.hotkeyID, keyCode: Config.hotkeyCode, mods: Config.hotkeyMods)
-        Log.write(hotkeyOK ? "hotkey Control-Space registered" : "hotkey Control-Space unavailable")
+        hotkeyWanted = true
+        hotkeyOK = hotkey.register(id: Config.hotkeyID, keyCode: shortcut.keyCode, mods: shortcut.mods)
+        Log.write(hotkeyOK ? "hotkey \(shortcut.spoken) registered" : "hotkey \(shortcut.spoken) unavailable")
         onChange?()
+    }
+
+    /// Lets go of the shortcut while the Change Shortcut window is open, so pressing it there
+    /// shows it in the window and doesn't start a recording.
+    func suspendHotkey() {
+        hotkey.unregister(id: Config.hotkeyID)
+    }
+
+    /// Whether macOS will hand this combination over. It is registered for an instant under a
+    /// spare id and let go again, so nothing can fire.
+    func canRegister(_ s: Shortcut) -> Bool {
+        let ok = hotkey.register(id: Config.probeID, keyCode: s.keyCode, mods: s.mods)
+        hotkey.unregister(id: Config.probeID)
+        return ok
+    }
+
+    /// Takes the shortcut back up after the Change Shortcut window closes: the new one, saved,
+    /// or the one it had with nil. False when macOS refused the new one and the old one was kept.
+    @discardableResult
+    func resumeHotkey(with new: Shortcut?) -> Bool {
+        guard let new, new != shortcut else {
+            if hotkeyWanted { registerHotkey() }
+            return true
+        }
+        let old = shortcut
+        shortcut = new
+        if hotkeyWanted {
+            registerHotkey()
+            if !hotkeyOK {
+                Log.write("shortcut \(new.spoken) refused, keeping \(old.spoken)")
+                shortcut = old
+                registerHotkey()
+                return false
+            }
+        }
+        new.save()
+        Log.write("shortcut changed to \(new.spoken)")
+        onChange?()
+        return true
     }
 
     func setError(_ message: String) {
@@ -147,7 +191,7 @@ final class DictationController {
             case .notDetermined:
                 ignoreNextUp = true
                 AVCaptureDevice.requestAccess(for: .audio) { _ in }
-                setError("Allow the microphone, then press Control-Space again")
+                setError("Allow the microphone, then press \(shortcut.spoken) again")
             case .denied, .restricted:
                 play("Basso")
                 setError("Microphone access is off. Use the Microphone row in the LocalDictate menu.")

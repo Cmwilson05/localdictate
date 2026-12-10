@@ -26,16 +26,17 @@ enum Config {
 
     static func now() -> Date { Date().addingTimeInterval(testNowOffset) }
 
-    // Control-Space. While a recording is latched: Esc stops and pastes, Shift-Esc cancels and
-    // discards (user decision 12-09; cancel stays for a recording that shouldn't be kept).
+    // The dictation shortcut is `Shortcut` (Control-Space unless changed). While a recording is
+    // latched: Esc stops and pastes, Shift-Esc cancels and discards (user decision 12-09; cancel
+    // stays for a recording that shouldn't be kept).
     /// A paste within this many seconds of the last one, in the same app, starts with a space.
     static let joinWindow: TimeInterval = 60
 
-    static let hotkeyCode = UInt32(kVK_Space)
-    static let hotkeyMods = UInt32(controlKey)
     static let escCode = UInt32(kVK_Escape)
     static let hotkeyID: UInt32 = 1
     static let escID: UInt32 = 2
     static let shiftEscID: UInt32 = 3
+    /// Registered for an instant to ask whether macOS will hand a combination over.
+    static let probeID: UInt32 = 9
     static let signature: OSType = "LDct".utf8.reduce(0) { ($0 << 8) + OSType($1) }
 }
