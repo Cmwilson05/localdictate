@@ -36,6 +36,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         self.quit = quit
         super.init()
         menu.delegate = self
+        // Each item says for itself whether it can be used. Left on, AppKit switches every item
+        // with an action back on, so Cancel Recording looked usable with nothing recording.
+        menu.autoenablesItems = false
         item.menu = menu
         refreshIcon()
         Self.primeSharedPrompts()
