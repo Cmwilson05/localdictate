@@ -24,7 +24,7 @@ A Swift package, so it also opens in Xcode (File > Open the folder). The stable 
 
 ## Recordings and retention
 
-`~/Library/Application Support/LocalDictate/Recordings/<yyyy-MM-dd HHmmss>/` holds `recording.json`, `segment-NNN.wav`, `transcript.txt` and `transcript-retry.txt`. The audio is deleted right after a transcript with text is written, or after a successful Retry. A failed recording or "no speech found" keeps its audio for 1 hour, then it is deleted (checked at launch and every 5 minutes). The manifest and transcripts stay. The rule is `AudioRetention` in `Core`, the same on the iPhone.
+`~/Library/Application Support/LocalDictate/Recordings/<yyyy-MM-dd HHmmss>/` holds `recording.json`, `segment-NNN.wav`, `transcript.txt` and `transcript-retry.txt`. The audio is deleted right after a transcript with text is written, or after a successful Retry. A failed recording or "no speech found" keeps its audio for 1 hour, then it is deleted (checked at launch and every 5 minutes). The manifest and transcripts stay. The rule is `AudioRetention` in `Core`, the same on the iPhone. The whole folder is excluded from Time Machine, set at each launch; other backup tools may still copy it.
 
 ## The menu
 

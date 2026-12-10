@@ -69,6 +69,7 @@ final class DictationController: ObservableObject {
     func bootstrap() {
         guard !bootstrapped else { return }
         bootstrapped = true
+        store.excludeFromBackup()   // transcripts stay off iCloud and Finder backups
         let eng = engine
         // The controller is a process-wide singleton, so the engine's closures name it directly.
         Task {

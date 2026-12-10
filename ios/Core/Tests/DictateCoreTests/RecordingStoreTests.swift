@@ -20,6 +20,28 @@ final class RecordingStoreTests: XCTestCase {
         XCTAssertEqual(try store.load(folder: a.folder).endedBy, .liveActivity)
     }
 
+    private func isExcludedFromBackup(_ url: URL) throws -> Bool {
+        // A fresh URL, so the answer comes from disk and not from this URL's cached values.
+        let fresh = URL(fileURLWithPath: url.path, isDirectory: true)
+        return try fresh.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup ?? false
+    }
+
+    func testStoreIsKeptOutOfBackups() throws {
+        // A store that doesn't exist yet: the call makes the folder and flags it.
+        let root = tempDir().appendingPathComponent("Recordings", isDirectory: true)
+        let store = RecordingStore(root: root)
+        XCTAssertTrue(store.excludeFromBackup())
+        XCTAssertTrue(try isExcludedFromBackup(root))
+    }
+
+    func testCreateFlagsAnExistingStore() throws {
+        // A store made by an earlier version has no flag until something sets it.
+        let root = tempDir()
+        XCTAssertFalse(try isExcludedFromBackup(root))
+        _ = try RecordingStore(root: root).create()
+        XCTAssertTrue(try isExcludedFromBackup(root))
+    }
+
     func testSameSecondClashGetsSuffix() throws {
         let store = RecordingStore(root: tempDir())
         let d = Date(timeIntervalSince1970: 1_000_000)

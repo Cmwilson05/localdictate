@@ -31,9 +31,28 @@ public struct RecordingStore {
         return d
     }()
 
+    /// Keeps the whole store out of backups: iCloud and Finder backups on the iPhone, Time Machine
+    /// on the Mac. The flag goes on the root folder and covers everything in it, the transcripts
+    /// and any audio still held. Safe to repeat; each app calls it at launch so a store made by an
+    /// earlier version is covered too. Returns false if the flag could not be set.
+    @discardableResult
+    public func excludeFromBackup() -> Bool {
+        do {
+            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            var url = root
+            try url.setResourceValues(values)
+            return true
+        } catch {
+            return false
+        }
+    }
+
     /// Creates `root/<folder>/` and a fresh recording. A clash within the same second gets a suffix.
     public func create(date: Date = Date()) throws -> (folder: URL, recording: Recording) {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        excludeFromBackup()
         let base = Self.folderName(for: date)
         var name = base
         var n = 2

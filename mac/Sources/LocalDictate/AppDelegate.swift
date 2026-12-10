@@ -15,7 +15,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Log.write("launch 0.2")
         UserDefaults.standard.removeObject(forKey: "mode")
         Log.write("transcripts: \(TranscriptStyle.load().rawValue)")
-        try? FileManager.default.createDirectory(at: Config.recordingsRoot, withIntermediateDirectories: true)
+        let excluded = RecordingStore(root: Config.recordingsRoot).excludeFromBackup()
+        Log.write("recordings kept out of Time Machine: \(excluded)")
         try? FileManager.default.createDirectory(at: Config.modelBase, withIntermediateDirectories: true)
 
         hotkey = Hotkey()

@@ -46,7 +46,7 @@ struct SettingsView: View {
                     Text("No account, no analytics, no tracking.")
                     Text("Audio is deleted as soon as its transcript is written. A recording that fails or finds no speech keeps its audio for one hour so you can retry it, then that is deleted too.")
                     Text("Transcripts stay until you delete them.")
-                    Text("Transcripts are part of your iPhone's backup (iCloud Backup, if it's on), like any app's files.")
+                    Text("Transcripts are kept out of your iPhone's backups, iCloud Backup included. An iPhone restored from a backup comes back without them.")
                 }
 
                 Section("Recording other people") {

@@ -42,7 +42,7 @@ The app offers these actions to Shortcuts: Start Dictation, Stop Dictation (retu
 
 ## Where files live
 
-- Recordings: `Documents/Recordings/<yyyy-MM-dd HHmmss>/`, visible in Files under On My iPhone > LocalDictate. Each folder holds `segment-NNN.wav`, `recording.json`, `transcript.txt`, and `transcript-retry.txt` after a Retry. The audio is deleted by the app: right after a transcript with text is written, or after a successful Retry. A failed recording or "no speech found" keeps its audio for 1 hour after it finished, so Retry can run, then the audio is deleted. `recording.json` and the transcripts stay until you delete the recording. The rule is `AudioRetention` in `Core`, shared with the Mac app.
+- Recordings: `Documents/Recordings/<yyyy-MM-dd HHmmss>/`, visible in Files under On My iPhone > LocalDictate. Each folder holds `segment-NNN.wav`, `recording.json`, `transcript.txt`, and `transcript-retry.txt` after a Retry. The audio is deleted by the app: right after a transcript with text is written, or after a successful Retry. A failed recording or "no speech found" keeps its audio for 1 hour after it finished, so Retry can run, then the audio is deleted. `recording.json` and the transcripts stay until you delete the recording. The rule is `AudioRetention` in `Core`, shared with the Mac app. The whole folder is excluded from backup (`RecordingStore.excludeFromBackup`), so iCloud and Finder backups don't hold it.
 - Model: `Application Support/Models/cohere-2.0-nano-q8-98f452ae/`, excluded from backup.
 
 ## Notes
