@@ -12,10 +12,14 @@ enum Log {
     /// CLI test modes log to stderr only.
     nonisolated(unsafe) static var toStderr = false
 
+    /// A line that can't be written is dropped. Every call here is the throwing kind:
+    /// `seekToEndOfFile()` and `write(_:)` raise an Objective-C exception when they fail,
+    /// which Swift can't catch, and on 12-10 a full disk ended the app that way while it
+    /// was logging the "not enough space" error it had just shown.
     static func write(_ message: String) {
-        let line = "\(formatter.string(from: Date())) \(message)\n"
+        let data = Data("\(formatter.string(from: Date())) \(message)\n".utf8)
         if toStderr {
-            FileHandle.standardError.write(Data(line.utf8))
+            try? FileHandle.standardError.write(contentsOf: data)
             return
         }
         queue.sync {
@@ -23,10 +27,11 @@ enum Log {
             if !FileManager.default.fileExists(atPath: path) {
                 FileManager.default.createFile(atPath: path, contents: nil)
             }
-            guard let fh = FileHandle(forWritingAtPath: path), let data = line.data(using: .utf8) else { return }
-            fh.seekToEndOfFile()
-            fh.write(data)
-            try? fh.close()
+            guard let fh = FileHandle(forWritingAtPath: path) else { return }
+            defer { try? fh.close() }
+            // No seek, no write: writing from the start would overwrite the oldest lines.
+            guard (try? fh.seekToEnd()) != nil else { return }
+            try? fh.write(contentsOf: data)
         }
     }
 }
